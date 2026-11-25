@@ -333,13 +333,18 @@ bool allowDiscipline1924i(const metkit::codes::CodesHandle& handle) {
     return isDiscipline192Message(handle) && handle.getString("type") == "4i";
 }
 
+bool allowDiscipline192Eme(const metkit::codes::CodesHandle& handle) {
+    return isDiscipline192Message(handle) && handle.getString("type") == "eme";
+}
+
 bool allowSelectedDiscipline192(const metkit::codes::CodesHandle& handle, const std::vector<std::string>& allowRules,
                                 const std::unordered_set<long>& allowParams) {
     if (!allowParams.empty() && allowParams.count(handle.getLong("paramId")) != 0) {
         return true;
     }
     for (const auto& rule : allowRules) {
-        if ((rule == "me" && allowDiscipline192Me(handle)) || (rule == "4i" && allowDiscipline1924i(handle))) {
+        if ((rule == "me" && allowDiscipline192Me(handle)) || (rule == "4i" && allowDiscipline1924i(handle))
+            || (rule == "eme" && allowDiscipline192Eme(handle))) {
             return true;
         }
     }
@@ -407,7 +412,7 @@ std::vector<std::string> parseDiscipline192AllowRules(const eckit::LocalConfigur
 
     const auto rules = policy.getStringVector("try-to-handle");
     for (const auto& rule : rules) {
-        if (rule != "me" && rule != "4i") {
+        if (rule != "me" && rule != "4i" && rule != "eme") {
             throw eckit::BadValue("Unsupported discipline-192 allow rule: " + rule, Here());
         }
     }

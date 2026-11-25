@@ -19,9 +19,9 @@ stages:
 
     # This option can instead be the scalar value ignore or try-to-handle.
     # In section form, discipline 192 is ignored except for the listed types.
-    # Valid try-to-handle entries: me, 4i.
+    # Valid try-to-handle entries: me, 4i, eme.
     discipline192-messages-policy:
-      try-to-handle: [me, 4i]
+      try-to-handle: [me, 4i, eme]
       # Atmospheric composition params handled despite discipline 192: every one is mapped to the GRIB2
       # param/chem split by metkit mars2mars (rules/chemical.h). Generated from that table; keep them in sync.
       # Also 214002/214003 (UV biologically effective dose, clear-sky): WMO discipline 20, passed through.

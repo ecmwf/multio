@@ -39,6 +39,10 @@ ecbuild_add_library(
         stages/Hacks.h
         stages/GribToMars.cc
         stages/GribToMars.h
+        stages/MarsSelectors.cc
+        stages/MarsSelectors.h
+        stages/SourceMarsFilter.cc
+        stages/SourceMarsFilter.h
         stages/MarsToMars.cc
         stages/MarsToMars.h
         stages/Overrides.cc

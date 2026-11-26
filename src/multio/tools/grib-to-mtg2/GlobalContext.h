@@ -24,6 +24,7 @@
 #include "multio/tools/grib-to-mtg2/stages/MarsToMars.h"
 #include "multio/tools/grib-to-mtg2/stages/Overrides.h"
 #include "multio/tools/grib-to-mtg2/stages/PostEncodeValidation.h"
+#include "multio/tools/grib-to-mtg2/stages/SourceMarsFilter.h"
 
 namespace multio::grib_to_mtg2 {
 
@@ -37,6 +38,7 @@ struct GlobalContext {
     ReaderContext reader;
     GribBasedFilterContext gribBasedFilter;
     GribToMarsContext gribToMars;
+    SourceMarsFilterContext sourceMarsFilter;
     MarsToMarsContext marsToMars;
     OverridesContext overrides;
     MarsBasedFilterContext marsBasedFilter;

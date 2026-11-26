@@ -102,6 +102,19 @@ const char* debugExpver(ProcessingStage stage, std::uint8_t outcome) {
             }
         case ProcessingStage::MarsBasedFilter:
             return static_cast<MarsBasedFilterCode>(outcome) == MarsBasedFilterCode::Rejected ? "3501" : nullptr;
+        case ProcessingStage::SourceMarsFilter:
+            // The stage runs between GribToMars (32xx) and MarsToMars (33xx); it has the first unused stage
+            // digit so that the codes of the other stages do not change.
+            switch (static_cast<SourceMarsFilterCode>(outcome)) {
+                case SourceMarsFilterCode::RejectedNotValidForConversion:
+                    return "3901";
+                case SourceMarsFilterCode::RejectedBySelector:
+                    return "3902";
+                case SourceMarsFilterCode::FailedSourceMarsFilter:
+                    return "3951";
+                default:
+                    return nullptr;
+            }
         case ProcessingStage::MarsToGrib:
             switch (static_cast<MarsToGribCode>(outcome)) {
                 case MarsToGribCode::EncodeFailed:

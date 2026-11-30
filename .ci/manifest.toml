@@ -66,7 +66,6 @@ triggers = ["upstream-change", "rebuild-request"]
 [matrix.build.defaults]
 job-script = "./.ci/runner/build.sh.j2"
 build-type = "RelWithDebInfo"
-# ARC runners off: GitHub-hosted until they are back.
 runs-on = "ubuntu-latest"
 
 [[matrix.build.include]]

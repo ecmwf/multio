@@ -638,21 +638,24 @@ CASE("Numeric condition - bounds") {
     auto le = makeSelector("match:\n  step:\n    lower-equal-to: 10\n");
     EXPECT_EQUAL(le.matches(md("step", std::int64_t{11})), false);
     EXPECT_EQUAL(le.matches(md("step", std::int64_t{10})), true);
+}
 
-    // Bounds are combined with AND, also with a from/by progression
-    auto both = makeSelector(R"yaml(
-match:
-  step:
-    from: 0
-    by: 3
-    greater-than: 6
-    lower-equal-to: 12
-)yaml");
-    EXPECT_EQUAL(both.matches(md("step", std::int64_t{6})), false);
-    EXPECT_EQUAL(both.matches(md("step", std::int64_t{9})), true);
-    EXPECT_EQUAL(both.matches(md("step", std::int64_t{10})), false);
-    EXPECT_EQUAL(both.matches(md("step", std::int64_t{12})), true);
-    EXPECT_EQUAL(both.matches(md("step", std::int64_t{15})), false);
+CASE("Numeric condition - bounds with short names") {
+    auto gt = makeSelector("match:\n  step:\n    gt: 10\n");
+    EXPECT_EQUAL(gt.matches(md("step", std::int64_t{10})), false);
+    EXPECT_EQUAL(gt.matches(md("step", std::int64_t{11})), true);
+
+    auto ge = makeSelector("match:\n  step:\n    ge: 10\n");
+    EXPECT_EQUAL(ge.matches(md("step", std::int64_t{9})), false);
+    EXPECT_EQUAL(ge.matches(md("step", std::int64_t{10})), true);
+
+    auto lt = makeSelector("match:\n  step:\n    lt: 10\n");
+    EXPECT_EQUAL(lt.matches(md("step", std::int64_t{10})), false);
+    EXPECT_EQUAL(lt.matches(md("step", std::int64_t{9})), true);
+
+    auto le = makeSelector("match:\n  step:\n    le: 10\n");
+    EXPECT_EQUAL(le.matches(md("step", std::int64_t{11})), false);
+    EXPECT_EQUAL(le.matches(md("step", std::int64_t{10})), true);
 }
 
 CASE("Numeric condition - floating point") {
@@ -669,17 +672,15 @@ match:
     EXPECT_EQUAL(sel.matches(md("time", std::int64_t{1})), true);
 }
 
-CASE("Numeric condition - list of conditions is an OR, other keys still AND") {
+CASE("Numeric condition - other keys still AND") {
     auto sel = makeSelector(R"yaml(
 match:
   param: [167, 168]
   step:
-    - lower-than: 3
-    - from: 24
-      by: 24
+    from: 24
+    by: 24
 )yaml");
 
-    EXPECT_EQUAL(sel.matches(message::Metadata{{{"param", 167}, {"step", 0}}}), true);
     EXPECT_EQUAL(sel.matches(message::Metadata{{{"param", 167}, {"step", 48}}}), true);
     EXPECT_EQUAL(sel.matches(message::Metadata{{{"param", 167}, {"step", 12}}}), false);
     EXPECT_EQUAL(sel.matches(message::Metadata{{{"param", 130}, {"step", 48}}}), false);
@@ -696,13 +697,13 @@ ignore:
 }
 
 CASE("Numeric condition - non numeric metadata") {
-    auto strict = makeSelector("match:\n  step:\n    from: 0\n");
+    auto strict = makeSelector("match:\n  step:\n    from: 0\n    by: 1\n");
     EXPECT_THROWS_AS(strict.matches(message::Metadata{{{"step", "0"}}}), message::MetadataException);
 
     EXPECT_THROWS_AS(strict.matches(message::Metadata{{{"step", "90m"}}}), message::MetadataException);
 
     // Without the type enforcement, a string-valued step does not match
-    auto lax = makeSelector("enforce-same-key-types: false\nmatch:\n  step:\n    from: 0\n");
+    auto lax = makeSelector("enforce-same-key-types: false\nmatch:\n  step:\n    from: 0\n    by: 1\n");
     EXPECT_EQUAL(lax.matches(message::Metadata{{{"step", "0"}}}), false);
     EXPECT_EQUAL(lax.matches(message::Metadata{{{"step", "90m"}}}), false);
 }
@@ -711,7 +712,7 @@ CASE("Numeric condition - NaN never matches") {
     const double nan = std::numeric_limits<double>::quiet_NaN();
 
     EXPECT_EQUAL(makeSelector("match:\n  time:\n    from: 0.0\n    to: 10.0\n").matches(md("time", nan)), false);
-    EXPECT_EQUAL(makeSelector("match:\n  time:\n    from: 0.0\n").matches(md("time", nan)), false);
+    EXPECT_EQUAL(makeSelector("match:\n  time:\n    from: 0.0\n    by: 0.5\n").matches(md("time", nan)), false);
     EXPECT_EQUAL(makeSelector("match:\n  time:\n    lower-equal-to: 10.0\n").matches(md("time", nan)), false);
     EXPECT_EQUAL(makeSelector("match:\n  time:\n    greater-equal-to: 0.0\n").matches(md("time", nan)), false);
 }
@@ -757,6 +758,33 @@ CASE("Numeric condition - configuration errors") {
                      message::MetadataException);
     EXPECT_THROWS_AS(makeSelector("match:\n  step:\n    lower-than: [1, 2]\n"), message::MetadataException);
     EXPECT_THROWS_AS(makeSelector("match:\n  step: {}\n"), message::MetadataException);
+}
+
+CASE("Numeric condition - either a single bound or a range, never both") {
+    // A range combined with a bound
+    EXPECT_THROWS_AS(makeSelector("match:\n  step:\n    from: 0\n    by: 3\n    gt: 6\n"), message::MetadataException);
+    EXPECT_THROWS_AS(makeSelector("match:\n  step:\n    from: 0\n    to: 12\n    lower-equal-to: 6\n"),
+                     message::MetadataException);
+    // More than one bound, also the long and short name of the same bound
+    EXPECT_THROWS_AS(makeSelector("match:\n  step:\n    ge: 0\n    le: 12\n"), message::MetadataException);
+    EXPECT_THROWS_AS(makeSelector("match:\n  step:\n    greater-than: 0\n    lower-than: 12\n"),
+                     message::MetadataException);
+    EXPECT_THROWS_AS(makeSelector("match:\n  step:\n    gt: 0\n    greater-than: 0\n"), message::MetadataException);
+    // A bound must be a single number, not a list
+    EXPECT_THROWS_AS(makeSelector("match:\n  step:\n    gt: [5]\n"), message::MetadataException);
+    // "from" alone is not a range
+    EXPECT_THROWS_AS(makeSelector("match:\n  step:\n    from: 0\n"), message::MetadataException);
+    // "by" without "from"
+    EXPECT_THROWS_AS(makeSelector("match:\n  step:\n    by: 6\n"), message::MetadataException);
+    // "to" must be reached from "from" in steps of "by"
+    EXPECT_THROWS_AS(makeSelector("match:\n  step:\n    from: 0\n    to: 10\n    by: 3\n"), message::MetadataException);
+    EXPECT_THROWS_AS(makeSelector("match:\n  step:\n    from: [0, 120]\n    to: [120, 250]\n    by: 6\n"),
+                     message::MetadataException);
+    // A list of conditions is not supported
+    EXPECT_THROWS_AS(makeSelector("match:\n  step:\n    - lt: 3\n    - from: 24\n      by: 24\n"),
+                     message::MetadataException);
+    // Mixed integer and floating point list
+    EXPECT_THROWS_AS(makeSelector("match:\n  step:\n    from: [0, 0.5]\n    by: 1\n"), message::MetadataException);
 }
 
 //-----------------------------------------------------------------------------

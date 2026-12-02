@@ -64,18 +64,18 @@ struct Bound {
     bool matches(const Number& v) const;
 };
 
-/// Condition on a single numeric key, configured with a map instead of a list of values:
+/// Condition on a single numeric key, configured with a map instead of a list of values.
+/// The map is EITHER a single bound OR a from/to/by range - never both:
 ///
 ///   step:
-///     from: [0, 24, 144]          # scalars or lists; lists must have equal length, scalars are broadcast
-///     to: [24, 144, 360]          # optional, inclusive
-///     by: [1, 3, 6]               # optional
-///     greater-than: 0             # optional bounds, all of them must hold
-///     greater-equal-to: 0
-///     lower-than: 360
-///     lower-equal-to: 360
+///     gt: 0                       # exactly one of gt/greater-than, ge/greater-equal-to,
+///                                 #                lt/lower-than, le/lower-equal-to (a single number)
+///   step:
+///     from: [0, 24, 144]          # from + to, from + by (unbounded) or from + to + by
+///     to: [24, 144, 360]          # inclusive; with `by` it must be reached from `from` in steps of `by`
+///     by: [1, 3, 6]               # scalars or lists; lists must have equal length, scalars are broadcast
 ///
-/// A value matches if it matches any of the from/to/by segments (if given) and all bounds.
+/// A range matches if the value lies in any of its segments.
 ///
 /// The condition applies to any key whose metadata value is a number (int64, double or float), e.g. `step`,
 /// `levelist`, `number`, `date`. NaN never matches. A value that is not a number (e.g. a step given as the
@@ -95,14 +95,14 @@ private:
 
     void print(std::ostream& os) const;
 
-    std::vector<Range> ranges_;  // OR
-    std::vector<Bound> bounds_;  // AND
+    std::vector<Range> ranges_;   // OR - empty if the condition is a bound
+    std::optional<Bound> bound_;  // set if the condition is a bound
 };
 
-/// What a single key is matched against: a set of exact values and/or numeric conditions (OR of all of them)
+/// What a single key is matched against: a set of exact values or a numeric condition
 struct KeyMatcher {
     std::unordered_set<MetadataValue> values;
-    std::vector<NumericCondition> conditions;
+    std::optional<NumericCondition> condition;
 };
 
 //--------------------------------------------------------------------------------------------------

@@ -670,6 +670,13 @@ match:
     EXPECT_EQUAL(sel.matches(md("time", 0.3)), true);
     EXPECT_EQUAL(sel.matches(md("time", 0.35)), false);
     EXPECT_EQUAL(sel.matches(md("time", std::int64_t{1})), true);
+    // A list mixing integers and floating point numbers is read as floating point, in any order
+    for (const char* from : {"[0, 0.5]", "[0.5, 0]"}) {
+        auto mixed = makeSelector(std::string("match:\n  time:\n    from: ") + from + "\n    by: 0.5\n");
+        EXPECT_EQUAL(mixed.matches(md("time", 0.5)), true);
+        EXPECT_EQUAL(mixed.matches(md("time", 1.0)), true);
+        EXPECT_EQUAL(mixed.matches(md("time", 0.25)), false);
+    }
 }
 
 CASE("Numeric condition - other keys still AND") {
@@ -783,8 +790,6 @@ CASE("Numeric condition - either a single bound or a range, never both") {
     // A list of conditions is not supported
     EXPECT_THROWS_AS(makeSelector("match:\n  step:\n    - lt: 3\n    - from: 24\n      by: 24\n"),
                      message::MetadataException);
-    // Mixed integer and floating point list
-    EXPECT_THROWS_AS(makeSelector("match:\n  step:\n    from: [0, 0.5]\n    by: 1\n"), message::MetadataException);
 }
 
 //-----------------------------------------------------------------------------

@@ -2,6 +2,7 @@
 #include "multio/message/MetadataMatcher.h"
 
 #include "eckit/config/LocalConfiguration.h"
+#include "eckit/exception/Exceptions.h"
 #include "eckit/value/Value.h"  // Remove once config visitor is implemented
 
 #include <algorithm>
@@ -76,8 +77,17 @@ std::vector<Number> getNumbers(const LocalConfiguration& cfg, const std::string&
         res.emplace_back(cfg.getDouble(name));
     }
     else if (cfg.isIntegralList(name)) {
-        for (auto v : cfg.getLongVector(name)) {
-            res.emplace_back(static_cast<std::int64_t>(v));
+        try {
+            for (auto v : cfg.getLongVector(name)) {
+                res.emplace_back(static_cast<std::int64_t>(v));
+            }
+        }
+        catch (const eckit::BadConversion&) {
+            // eckit only looks at the first element: a list like [0, 0.5] is read as floating point
+            res.clear();
+            for (auto v : cfg.getDoubleVector(name)) {
+                res.emplace_back(v);
+            }
         }
     }
     else if (cfg.isFloatingPointList(name)) {

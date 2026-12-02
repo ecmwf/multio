@@ -82,8 +82,9 @@ std::vector<Number> getNumbers(const LocalConfiguration& cfg, const std::string&
                 res.emplace_back(static_cast<std::int64_t>(v));
             }
         }
-        catch (const eckit::BadConversion&) {
-            // eckit only looks at the first element: a list like [0, 0.5] is read as floating point
+        catch (const eckit::Exception&) {
+            // eckit types a list by its first element only, so [0, 0.5] fails as a list of integers (eckit's
+            // BadConversion, which is not exposed in a header): read it as floating point instead
             res.clear();
             for (auto v : cfg.getDoubleVector(name)) {
                 res.emplace_back(v);

@@ -104,6 +104,48 @@ decide whether the incoming message is meant for being processed here. It can ma
 In either case, a list of field names or a list categories need be provided for which the message is
 passed to the next action.
 
+More generally, any metadata key can be matched against a list of values. All keys of a block have to
+match, and a message is selected if any of the blocks under ``match`` matches.
+
+A key whose value is a number (an integer or a floating point number, e.g. ``step``, ``levelist``,
+``number`` or ``date``) can also be matched against a numeric condition, given as a map instead of a
+list of values. The condition is **either** a single bound **or** a ``from``/``to``/``by`` range, never
+both:
+
+.. code-block:: yaml
+
+   - type : select
+     match :
+      - param : [228]
+        step :
+          from : [0, 90, 144]     # scalars, or lists of equal length (scalars are repeated)
+          to : [90, 144, 360]     # inclusive
+          by : [1, 3, 6]
+      - param : [167]
+        step :
+          from : 24               # no "to": every 24 hours, indefinitely
+          by : 24
+      - levtype : [pl]
+        levelist :
+          ge : 500                # a single bound
+
+A bound is exactly one of ``gt`` (``greater-than``), ``ge`` (``greater-equal-to``), ``lt``
+(``lower-than``) or ``le`` (``lower-equal-to``), with a single number.
+
+A range is ``from`` + ``to`` (an interval), ``from`` + ``by`` (no end) or ``from`` + ``to`` + ``by``,
+in which case ``to`` has to be reached from ``from`` in steps of ``by``. A value matches if it lies in any
+of the segments. The first block above selects the hourly steps up to 90, the 3-hourly steps up to 144
+and the 6-hourly steps up to 360; the second one every 24 hours; the third one the pressure levels from
+500 hPa.
+
+Anything else is a configuration error: a range together with a bound, more than one bound, ``from``
+alone, ``to`` or ``by`` without ``from``, or a list of conditions for the same key.
+
+The value has to be a number in the metadata. A value given as a string (e.g. a step of ``"90m"``) is
+not supported: it is an error, unless ``enforce-same-key-types`` is switched off, in which case it
+does not match. ``time`` (``HHMM``) and ``date`` (``YYYYMMDD``) are compared as plain
+integers, so ``by`` does not step through them in units of time.
+
 
 Statistics
 ~~~~~~~~~~

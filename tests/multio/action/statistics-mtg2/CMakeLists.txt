@@ -30,6 +30,13 @@ ecbuild_add_test(
 )
 
 ecbuild_add_test(
+    TARGET ${PREFIX}_statistics_options
+    SOURCES StatisticsOptions.cc
+    NO_AS_NEEDED
+    LIBS multio-action-statistics-mtg2
+)
+
+ecbuild_add_test(
     TARGET ${PREFIX}_param_mapping
     SOURCES ParamMapping.cc
     NO_AS_NEEDED

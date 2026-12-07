@@ -10,9 +10,12 @@
 
 #include "AverageRate.h"
 
-#include "eckit/config/Configuration.h"
+#include <algorithm>
+#include <optional>
+#include <sstream>
 
-#include "multio/LibMultio.h"
+#include "metkit/mappings/statistics/StatisticsMappings.h"
+
 #include "multio/datamod/ContainerInterop.h"
 
 namespace multio::action::average_rate {
@@ -20,22 +23,18 @@ namespace multio::action::average_rate {
 namespace dm = multio::datamod;
 
 namespace {
-Param2ParamMap getMappings() {
-    eckit::LocalConfiguration mappingConf{eckit::YAMLConfiguration{eckit::PathName{
-        multio::LibMultio::instance().libraryHome() + "/share/multio/mappings/average_rate_param_mappings.yaml"}}};
+namespace mm = metkit::mappings;
 
-    Param2ParamMap paramMappings;
-    for (auto& mappings : mappingConf.getSubConfigurations()) {
-        const auto paramIn = mappings.getInt64("paramIn");
-        const auto paramOut = mappings.getInt64("paramOut");
-        paramMappings[paramIn] = paramOut;
+// The time-mean variant of an accumulated param, or nullopt if param is not accumulated or has no time-mean variant
+std::optional<std::int64_t> averageRateParam(std::int64_t param) {
+    if (mm::typeOfStatisticalProcessing(param) != mm::TypeOfStatisticalProcessing::Accumulation) {
+        return std::nullopt;
     }
-    return paramMappings;
+    return mm::paramVariant(param, mm::TypeOfStatisticalProcessing::Average);
 }
 }  // namespace
 
-AverageRate::AverageRate(const ComponentConfiguration& compConf) :
-    ChainedAction(compConf), paramMappings_{getMappings()} {}
+AverageRate::AverageRate(const ComponentConfiguration& compConf) : ChainedAction(compConf) {}
 
 void AverageRate::executeImpl(message::Message msg) {
     // Skip non-field messages
@@ -49,8 +48,8 @@ void AverageRate::executeImpl(message::Message msg) {
     auto md = dm::readRecord<AverageRateKeys>(msg.metadata());
 
     // Find and apply the mapping for this param, throw exception if not available
-    if (auto search = paramMappings_.find(md.param.get().id()); search != paramMappings_.end()) {
-        md.param.set(search->second);
+    if (const auto paramOut = averageRateParam(md.param.get().id())) {
+        md.param.set(*paramOut);
         dm::dumpRecord(md, msg.modifyMetadata());
     }
     else {

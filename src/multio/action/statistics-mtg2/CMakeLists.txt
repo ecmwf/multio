@@ -31,10 +31,8 @@ list( APPEND _statistics_sources
     operations/Minimum.h
     operations/Maximum.h
     operations/StdDev.h
-    mappings/StatisticsParamMapping.cc
-    mappings/StatisticsParamMapping.h
-    mappings/StatisticsOperationMapping.cc
-    mappings/StatisticsOperationMapping.h
+    TypeOfStatisticalProcessing.cc
+    TypeOfStatisticalProcessing.h
     TemporalStatistics.cc
     TemporalStatistics.h
     Statistics.cc

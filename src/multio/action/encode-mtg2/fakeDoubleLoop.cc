@@ -10,64 +10,19 @@
 
 #include <optional>
 #include <sstream>
-#include <unordered_map>
 
 #include "fakeDoubleLoop.h"
 
-#include "multio/LibMultio.h"
-
-#include "eckit/config/LocalConfiguration.h"
-#include "eckit/config/YAMLConfiguration.h"
-#include "eckit/filesystem/PathName.h"
+#include "eckit/exception/Exceptions.h"
 #include "eckit/types/DateTime.h"
+
+#include "metkit/mappings/statistics/StatisticsMappings.h"
 
 namespace multio::action::encode_mtg2::fake_double_loop {
 
 namespace detail {
 
-using Param = std::int64_t;
-
-enum class TypeOfStatisticalProcessing : std::int64_t
-{
-    Average = 0,
-    Accumulation = 1,
-    Maximum = 2,
-    Minimum = 3,
-    Difference = 4,
-    StandardDeviation = 6,
-    InverseDifference = 8,
-    Severity = 100,
-    Mode = 101
-};
-
-
-TypeOfStatisticalProcessing typeOfStatisticalProcessingFromInt(std::int64_t value) {
-    switch (value) {
-        case 0:
-            return TypeOfStatisticalProcessing::Average;
-        case 1:
-            return TypeOfStatisticalProcessing::Accumulation;
-        case 2:
-            return TypeOfStatisticalProcessing::Maximum;
-        case 3:
-            return TypeOfStatisticalProcessing::Minimum;
-        case 4:
-            return TypeOfStatisticalProcessing::Difference;
-        case 6:
-            return TypeOfStatisticalProcessing::StandardDeviation;
-        case 8:
-            return TypeOfStatisticalProcessing::InverseDifference;
-        case 100:
-            return TypeOfStatisticalProcessing::Severity;
-        case 101:
-            return TypeOfStatisticalProcessing::Mode;
-        default: {
-            std::ostringstream os;
-            os << "Unknown typeOfStatisticalProcessing value: " << value;
-            throw eckit::SeriousBug(os.str(), Here());
-        }
-    }
-}
+using metkit::mappings::TypeOfStatisticalProcessing;
 
 
 bool isValidStattypeOperation(TypeOfStatisticalProcessing operation) {
@@ -79,10 +34,9 @@ bool isValidStattypeOperation(TypeOfStatisticalProcessing operation) {
             return true;
 
         case TypeOfStatisticalProcessing::Accumulation:
-        case TypeOfStatisticalProcessing::Difference:
-        case TypeOfStatisticalProcessing::InverseDifference:
         case TypeOfStatisticalProcessing::Severity:
         case TypeOfStatisticalProcessing::Mode:
+        case TypeOfStatisticalProcessing::Instant:
             return false;
     }
 
@@ -102,10 +56,9 @@ std::string stattypeOperationCode(TypeOfStatisticalProcessing operation) {
             return "mx";
 
         case TypeOfStatisticalProcessing::Accumulation:
-        case TypeOfStatisticalProcessing::Difference:
-        case TypeOfStatisticalProcessing::InverseDifference:
         case TypeOfStatisticalProcessing::Severity:
         case TypeOfStatisticalProcessing::Mode:
+        case TypeOfStatisticalProcessing::Instant:
             break;
     }
 
@@ -115,52 +68,9 @@ std::string stattypeOperationCode(TypeOfStatisticalProcessing operation) {
 }
 
 
-class LocalStatisticsOperationMapping {
-public:
-    using Mapping = std::unordered_map<Param, TypeOfStatisticalProcessing>;
-
-    static const LocalStatisticsOperationMapping& instance() {
-        static const LocalStatisticsOperationMapping mapping = make();
-        return mapping;
-    }
-
-    std::optional<TypeOfStatisticalProcessing> getOperation(Param param) const {
-        const auto it = operationMappings_.find(param);
-
-        if (it == operationMappings_.end()) {
-            return std::nullopt;
-        }
-
-        return it->second;
-    }
-
-private:
-    explicit LocalStatisticsOperationMapping(Mapping operationMappings) :
-        operationMappings_{std::move(operationMappings)} {}
-
-    static LocalStatisticsOperationMapping make() {
-        eckit::LocalConfiguration mappingConf{
-            eckit::YAMLConfiguration{eckit::PathName{multio::LibMultio::instance().libraryHome()
-                                                     + "/share/multio/mappings/statistics_operation_mappings.yaml"}}};
-
-        Mapping operationMappings;
-
-        for (const auto& mapping : mappingConf.getSubConfigurations()) {
-            const auto param = mapping.getInt64("param");
-            const auto typeOfStatisticalProcessing = mapping.getInt64("typeOfStatisticalProcessing");
-            operationMappings.emplace(param, typeOfStatisticalProcessingFromInt(typeOfStatisticalProcessing));
-        }
-
-        return LocalStatisticsOperationMapping{std::move(operationMappings)};
-    }
-
-    Mapping operationMappings_;
-};
-
-
 bool isAccumulation(const dm::FullMarsRecord& marsRec) {
     const std::optional<TypeOfStatisticalProcessing> operation
-        = LocalStatisticsOperationMapping::instance().getOperation(marsRec.param.get().id());
+        = metkit::mappings::typeOfStatisticalProcessing(marsRec.param.get().id());
 
     return operation && *operation == TypeOfStatisticalProcessing::Accumulation;
 }
@@ -208,8 +118,7 @@ bool isSeasonal(const dm::FullMarsRecord& marsRec) {
 std::optional<std::string> operationCodeFromParam(std::int64_t param) {
 
     // This is the full
-    const std::optional<TypeOfStatisticalProcessing> operation
-        = LocalStatisticsOperationMapping::instance().getOperation(param);
+    const std::optional<TypeOfStatisticalProcessing> operation = metkit::mappings::typeOfStatisticalProcessing(param);
 
     if (operation && isValidStattypeOperation(*operation)) {
         return stattypeOperationCode(*operation);

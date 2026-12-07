@@ -14,8 +14,10 @@ using Param2ParamMapping = std::tuple<std::int64_t, std::int64_t>;
 
 std::vector<Param2ParamMapping> mappings = {{228228, 235055}, {162108, 235013}};
 
-void testParameterMapping(std::int64_t paramIn, std::int64_t paramOut) {
-    const auto plan = R"json({
+// Params that are not accumulated (instantaneous 167, time-mean 235055) or have no time-mean variant (228)
+std::vector<std::int64_t> unmappedParams = {167, 235055, 228};
+
+constexpr auto plan = R"json({
         "name": "average_rate_test",
         "actions": [
             {
@@ -26,22 +28,27 @@ void testParameterMapping(std::int64_t paramIn, std::int64_t paramOut) {
             }
         ]
     })json";
+
+Message fieldMessage(std::int64_t param) {
+    auto md = Metadata({{"param", param},
+                        {"levtype", "sfc"},
+                        {"grid", "none"},
+                        {"startDate", 19961001},
+                        {"startTime", 0000},
+                        {"step", 24},
+                        {"timespan", 24},
+                        {"misc-precision", "double"}});
+    std::vector<double> values = {0.0, 1.0, 86400};
+    auto pl = eckit::Buffer(values.data(), values.size() * sizeof(double));
+    return Message({Message::Tag::Field, {}, {}, std::move(md)}, std::move(pl));
+}
+
+void testParameterMapping(std::int64_t paramIn, std::int64_t paramOut) {
     auto env = MultioTestEnvironment(plan);
     EXPECT_EQUAL(env.debugSink().size(), 0);
 
     {  // Send a single input field message
-        auto md = Metadata({{"param", paramIn},
-                            {"levtype", "sfc"},
-                            {"grid", "none"},
-                            {"startDate", 19961001},
-                            {"startTime", 0000},
-                            {"step", 24},
-                            {"timespan", 24},
-                            {"misc-precision", "double"}});
-        std::vector<double> values = {0.0, 1.0, 86400};
-        auto pl = eckit::Buffer(values.data(), values.size() * sizeof(double));
-        auto msg = Message({Message::Tag::Field, {}, {}, std::move(md)}, std::move(pl));
-        EXPECT_NO_THROW(env.process(std::move(msg)));
+        EXPECT_NO_THROW(env.process(fieldMessage(paramIn)));
         EXPECT_EQUAL(env.debugSink().size(), 1);
         EXPECT(env.debugSink().front().tag() == Message::Tag::Field);
     }
@@ -70,6 +77,16 @@ CASE("average-rate parameter mappings") {
 
         SECTION(os.str()) {
             testParameterMapping(paramIn, paramOut);
+        }
+    }
+}
+
+CASE("average-rate rejects params without an average-rate mapping") {
+    for (const std::int64_t param : unmappedParams) {
+        SECTION("param=" + std::to_string(param)) {
+            auto env = MultioTestEnvironment(plan);
+            EXPECT_THROWS(env.process(fieldMessage(param)));
+            EXPECT_EQUAL(env.debugSink().size(), 0);
         }
     }
 }

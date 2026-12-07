@@ -5,7 +5,7 @@
 #include "eckit/exception/Exceptions.h"
 #include "eckit/types/Time.h"
 #include "multio/action/statistics-mtg2/TimeUtils.h"
-#include "multio/action/statistics-mtg2/mappings/StatisticsOperationMapping.h"
+#include "multio/action/statistics-mtg2/TypeOfStatisticalProcessing.h"
 #include "multio/action/statistics-mtg2/operations/Operation.h"
 
 namespace multio::action::statistics_mtg2 {
@@ -21,8 +21,7 @@ public:
         Operation{name, operation, win, cfg.options()},
         values_{std::vector<T>(sz / sizeof(T), 0.0)},
         initValues_{std::vector<T>(sz / sizeof(T), 0.0)},
-        needRestart_{needRestart},
-        operationMapping_{StatisticsOperationMapping::makeStatisticsOperationMapping()} {}
+        needRestart_{needRestart} {}
 
     OperationWithDeaccumulatedData(const std::string& name, const std::string& operation, bool needRestart,
                                    const OperationWindow& win, std::shared_ptr<StatisticsIO>& IOmanager,
@@ -30,8 +29,7 @@ public:
         Operation{name, operation, win, opt},
         values_{},
         initValues_{},
-        needRestart_{needRestart},
-        operationMapping_{StatisticsOperationMapping::makeStatisticsOperationMapping()} {
+        needRestart_{needRestart} {
         load(IOmanager, opt);
         return;
     }
@@ -184,7 +182,6 @@ protected:
 
 private:
     bool needRestart_;
-    const StatisticsOperationMapping operationMapping_;
 
     const std::string restartFileName() const { return name_ + "_" + (sizeof(T) == 4 ? "single" : "double"); };
 
@@ -194,13 +191,12 @@ private:
         }
 
         // TODO(knobel): Do this check only once when the TemporalStatistics object is created
-        const auto op = operationMapping_.getOperation(cfg.param());
-        if (!op) {
+        if (!metkit::mappings::isStatistical(cfg.param())) {
             throw eckit::SeriousBug{"Metadata has timespan, but param is not known to be statistical! : param="
                                         + std::to_string(cfg.param()),
                                     Here()};
         }
-        if (op != 1) {
+        if (paramTypeOfStatisticalProcessing(cfg.param()) != TypeOfStatisticalProcessing::Accumulation) {
             return false;  // Not an accumulated field (typeOfStatisticalProcessing=1)
         }
 

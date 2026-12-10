@@ -104,11 +104,10 @@ struct EntryParser<message::BaseMetadata> {
     }
 
 
-    template <
-        typename EntryDef_, typename MD,
-        std::enable_if_t<
-            (IsBaseEntryDefinition_v<EntryDef_> && std::is_base_of_v<message::BaseMetadata, std::decay_t<MD>>), bool>
-        = true>
+    template <typename EntryDef_, typename MD,
+              std::enable_if_t<(IsBaseEntryDefinition_v<EntryDef_>
+                                && std::is_base_of_v<message::BaseMetadata, std::decay_t<MD>>),
+                               bool> = true>
     static EntryType_t<EntryDef_> getByRef(const EntryDef_& entryDef, MD&& md, const ParseOptions&) {
         if (auto search = std::forward<MD>(md).localFind(entryDef.key()); search != md.end()) {
             if constexpr (std::is_lvalue_reference_v<MD>) {
@@ -121,11 +120,10 @@ struct EntryParser<message::BaseMetadata> {
         return defaultOrThrow(entryDef, md);
     }
 
-    template <
-        typename EntryDef_, typename MD,
-        std::enable_if_t<
-            (IsBaseEntryDefinition_v<EntryDef_> && std::is_base_of_v<message::BaseMetadata, std::decay_t<MD>>), bool>
-        = true>
+    template <typename EntryDef_, typename MD,
+              std::enable_if_t<(IsBaseEntryDefinition_v<EntryDef_>
+                                && std::is_base_of_v<message::BaseMetadata, std::decay_t<MD>>),
+                               bool> = true>
     static EntryType_t<EntryDef_> getByValue(const EntryDef_& entryDef, MD&& md, const ParseOptions& opts) {
         return getByValueThroughRef<message::BaseMetadata>(entryDef, std::forward<MD>(md), opts);
     }
@@ -142,10 +140,10 @@ struct EntryParser<message::Metadata> {
         BaseParser::checkForNoAdditionalKeys(md, rec);
     }
 
-    template <typename EntryDef_, typename MD,
-              std::enable_if_t<
-                  (IsBaseEntryDefinition_v<EntryDef_> && std::is_base_of_v<message::Metadata, std::decay_t<MD>>), bool>
-              = true>
+    template <
+        typename EntryDef_, typename MD,
+        std::enable_if_t<(IsBaseEntryDefinition_v<EntryDef_> && std::is_base_of_v<message::Metadata, std::decay_t<MD>>),
+                         bool> = true>
     static EntryType_t<EntryDef_> getByRef(const EntryDef_& entryDef, MD&& md, const ParseOptions&) {
         if (auto search = std::forward<MD>(md).localFind(entryDef.key()); search != md.end()) {
             if constexpr (std::is_lvalue_reference_v<MD>) {
@@ -165,10 +163,10 @@ struct EntryParser<message::Metadata> {
 
     // The intention is to always store values from global parametrization as reference.
     // Values from metadata are copied while values from global metadata are referenced
-    template <typename EntryDef_, typename MD,
-              std::enable_if_t<
-                  (IsBaseEntryDefinition_v<EntryDef_> && std::is_base_of_v<message::Metadata, std::decay_t<MD>>), bool>
-              = true>
+    template <
+        typename EntryDef_, typename MD,
+        std::enable_if_t<(IsBaseEntryDefinition_v<EntryDef_> && std::is_base_of_v<message::Metadata, std::decay_t<MD>>),
+                         bool> = true>
     static EntryType_t<EntryDef_> getByValue(const EntryDef_& entryDef, MD&& md, const ParseOptions&) {
         if (auto search = std::forward<MD>(md).localFind(entryDef.key()); search != md.end()) {
             if constexpr (std::is_lvalue_reference_v<MD>) {
@@ -352,11 +350,10 @@ struct EntryParser<eckit::Configuration> {
     }
 
 
-    template <
-        typename EntryDef_, typename Conf,
-        std::enable_if_t<
-            (IsBaseEntryDefinition_v<EntryDef_> && std::is_base_of_v<eckit::Configuration, std::decay_t<Conf>>), bool>
-        = true>
+    template <typename EntryDef_, typename Conf,
+              std::enable_if_t<(IsBaseEntryDefinition_v<EntryDef_>
+                                && std::is_base_of_v<eckit::Configuration, std::decay_t<Conf>>),
+                               bool> = true>
     static EntryType_t<EntryDef_> getByValue(const EntryDef_& entryDef, Conf&& conf, const ParseOptions& opts) {
         return getByValueThroughRef<eckit::Configuration>(entryDef, std::forward<Conf>(conf), opts);
     }
@@ -378,10 +375,9 @@ struct EntryParser<eckit::LocalConfiguration> : EntryParser<eckit::Configuration
 
 template <>
 struct EntryDumper<eckit::LocalConfiguration> {
-    template <
-        typename EntryDef_, typename Entry_,
-        std::enable_if_t<(IsBaseEntryDefinition_v<std::decay_t<EntryDef_>> && IsEntry_v<std::decay_t<Entry_>>), bool>
-        = true>
+    template <typename EntryDef_, typename Entry_,
+              std::enable_if_t<(IsBaseEntryDefinition_v<std::decay_t<EntryDef_>> && IsEntry_v<std::decay_t<Entry_>>),
+                               bool> = true>
     static void set(const EntryDef_& entryDef, Entry_&& entry, eckit::LocalConfiguration& conf,
                     const DumpOptions& dump) {
         std::forward<Entry_>(entry).visit(eckit::Overloaded{
@@ -483,8 +479,7 @@ struct EntryDumper<metkit::codes::CodesHandle> {
     template <typename EntryDef_, typename Entry_, typename GH,
               std::enable_if_t<(IsBaseEntryDefinition_v<EntryDef_> && IsEntry_v<std::decay_t<Entry_>>
                                 && std::is_base_of_v<metkit::codes::CodesHandle, std::decay_t<GH>>),
-                               bool>
-              = true>
+                               bool> = true>
     static void set(const EntryDef_& entryDef, Entry_&& entry, GH& handle, const DumpOptions& opts) {
         using ValueType = typename EntryDef_::ValueType;
         std::string key{entryDef.key()};

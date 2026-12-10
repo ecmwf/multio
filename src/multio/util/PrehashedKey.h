@@ -45,8 +45,7 @@ public:
     template <typename TC,
               std::enable_if_t<(!std::is_same_v<std::decay_t<TC>, ValueType> && !std::is_same_v<std::decay_t<TC>, This>
                                 && std::is_constructible_v<ValueType, TC>),
-                               bool>
-              = true>
+                               bool> = true>
     PrehashedKey(TC&& v) : value_{std::forward<TC>(v)}, hash_{std::hash<T>{}(value_)} {}
 
     operator ValueType&&() && noexcept { return std::move(value_); }
@@ -144,8 +143,7 @@ public:
               std::enable_if_t<(!std::is_same_v<std::decay_t<TC>, ValueType>
                                 && !std::is_same_v<std::decay_t<TC>, PrehashedKey<std::string>>
                                 && !std::is_same_v<std::decay_t<TC>, This> && std::is_constructible_v<ValueType, TC>),
-                               bool>
-              = true>
+                               bool> = true>
     constexpr PrehashedKey(TC&& v) : value_{std::forward<TC>(v)}, hash_{hashFNV1A64(value_.data(), value_.size())} {}
 
     constexpr operator ValueType&&() && noexcept { return std::move(value_); }
@@ -184,8 +182,7 @@ public:
               std::enable_if_t<(!std::is_same_v<std::decay_t<TC>, ValueType>
                                 && !std::is_same_v<std::decay_t<TC>, PrehashedKey<std::string_view>>
                                 && !std::is_same_v<std::decay_t<TC>, This> && std::is_constructible_v<ValueType, TC>),
-                               bool>
-              = true>
+                               bool> = true>
     PrehashedKey(TC&& v) : value_{std::forward<TC>(v)}, hash_{hashFNV1A64(value_.data(), value_.size())} {}
 
     operator ValueType&&() && noexcept { return std::move(value_); }

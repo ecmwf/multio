@@ -131,10 +131,9 @@ struct TypeParser {
     }
 
     // ParseType is defined
-    template <
-        typename Val,
-        std::enable_if_t<(!std::is_same_v<ValueType, std::decay_t<Val>> && HasParse_v<ParseType<ValueType>, Val>), bool>
-        = true>
+    template <typename Val,
+              std::enable_if_t<(!std::is_same_v<ValueType, std::decay_t<Val>> && HasParse_v<ParseType<ValueType>, Val>),
+                               bool> = true>
     static decltype(auto) parse(Val&& val) {
         return ParseType<ValueType>::parse(std::forward<Val>(val));
     }
@@ -144,8 +143,7 @@ struct TypeParser {
     template <typename Val,
               std::enable_if_t<(!std::is_same_v<ValueType, std::decay_t<Val>> && !HasParse_v<ParseType<ValueType>, Val>
                                 && std::is_convertible_v<std::decay_t<Val>, ValueType>),
-                               bool>
-              = true>
+                               bool> = true>
     static ValueType parse(Val&& val) {
         return std::forward<Val>(val);
     }
@@ -164,8 +162,7 @@ struct TypeDumper {
     template <typename Val,
               std::enable_if_t<(std::is_same_v<ValueType, std::decay_t<Val>> && !std::is_same_v<Container, void>
                                 && HasDump_v<DumpType<ValueType, Container>, Val>),
-                               bool>
-              = true>
+                               bool> = true>
     static decltype(auto) dump(Val&& val) {
         return DumpType<ValueType, Container>::dump(std::forward<Val>(val));
     }
@@ -176,8 +173,7 @@ struct TypeDumper {
                                                   || (!std::is_same_v<Container, void>
                                                       && !HasDump_v<DumpType<ValueType, Container>, Val>))
                                               && HasDump_v<DumpType<ValueType, void>, Val>),
-                                             bool>
-                            = true>
+                                             bool> = true>
     static decltype(auto) dump(Val&& val) {
         return DumpType<ValueType, void>::dump(std::forward<Val>(val));
     }
@@ -187,8 +183,7 @@ struct TypeDumper {
     template <typename Val, std::enable_if_t<(std::is_same_v<ValueType, std::decay_t<Val>>
                                               && !HasDump_v<DumpType<ValueType, void>, Val>
                                               && !HasDump_v<DumpType<ValueType, Container>, Val>),
-                                             bool>
-                            = true>
+                                             bool> = true>
     static decltype(auto) dump(Val&& val) {
         return std::forward<Val>(val);
     }

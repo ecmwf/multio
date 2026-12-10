@@ -36,18 +36,16 @@ constexpr auto hash(const T& t) noexcept(noexcept(std::hash<T>{}(t))) {
 //  * https://asecuritysite.com/hash/smh_fib
 //  * https://github.com/HowardHinnant/hash_append/issues/7
 //  * https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2018/p0814r2.pdf
-template <typename IntType,
-          std::enable_if_t<
-              std::is_integral<IntType>::value && std::is_unsigned<IntType>::value && (sizeof(IntType) == 8), bool>
-          = true>
+template <typename IntType, std::enable_if_t<std::is_integral<IntType>::value && std::is_unsigned<IntType>::value
+                                                 && (sizeof(IntType) == 8),
+                                             bool> = true>
 constexpr IntType hashAppend(IntType lhs, IntType rhs) noexcept {
     return lhs ^ (rhs + 0x9e3779b97f4a7c15LLU + (lhs << 12) + (lhs >> 4));
 }
 
-template <typename IntType,
-          std::enable_if_t<
-              std::is_integral<IntType>::value && std::is_unsigned<IntType>::value && (sizeof(IntType) == 4), bool>
-          = true>
+template <typename IntType, std::enable_if_t<std::is_integral<IntType>::value && std::is_unsigned<IntType>::value
+                                                 && (sizeof(IntType) == 4),
+                                             bool> = true>
 constexpr IntType hashAppend(IntType lhs, IntType rhs) noexcept {
     return lhs ^ (rhs + 0x9e3779b9U + (rhs << 6) + (rhs >> 2));
 }

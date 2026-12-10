@@ -70,8 +70,7 @@ template <
     typename EntryDef_, typename Entry_, typename Container,
     std::enable_if_t<(IsEntryDefinition_v<std::decay_t<EntryDef_>> && IsEntry_v<std::decay_t<Entry_>>
                       && !IsRecord_v<std::decay_t<Container>> && EntryDumperIsSpecialized_v<std::decay_t<Container>>),
-                     bool>
-    = true>
+                     bool> = true>
 void dumpEntry(const EntryDef_& entryDef, Entry_&& entry, Container& cont, const DumpOptions& opts = DumpOptions{}) {
     EntryDumper<std::decay_t<Container>>::set(entryDef.toBase(), std::forward<Entry_>(entry), cont, opts);
 }
@@ -81,8 +80,7 @@ template <
     typename EntryDef_, typename Entry_, typename Container,
     std::enable_if_t<(IsEntryDefinition_v<std::decay_t<EntryDef_>> && IsEntry_v<std::decay_t<Entry_>>
                       && IsRecord_v<std::decay_t<Container>> && EntryDumperIsSpecialized_v<std::decay_t<Container>>),
-                     bool>
-    = true>
+                     bool> = true>
 void dumpEntry(const EntryDef_& entryDef, Entry_&& entry, Container& cont, const DumpOptions& opts = DumpOptions{}) {
     entryDef.get(cont).dump(std::forward<Entry_>(entry), opts);
 }

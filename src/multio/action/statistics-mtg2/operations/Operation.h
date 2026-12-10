@@ -24,8 +24,7 @@ public:
     virtual void updateData(const void* data, long sz, const StatisticsConfiguration& cfg) = 0;
 
     virtual void updateWindow(const void* data, long sz, const message::Message& msg,
-                              const StatisticsConfiguration& cfg)
-        = 0;
+                              const StatisticsConfiguration& cfg) = 0;
 
     virtual void dump(std::shared_ptr<StatisticsIO>& IOmanager, const StatisticsOptions& opt) const = 0;
     virtual void load(std::shared_ptr<StatisticsIO>& IOmanager, const StatisticsOptions& opt) = 0;

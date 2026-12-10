@@ -41,10 +41,9 @@ struct EntryParser {
 
 
 // Default implementation for getByValue. Should be redefined by every implementation
-template <
-    typename Container, typename EntryDef_, typename Cont_,
-    std::enable_if_t<(IsBaseEntryDefinition_v<EntryDef_> && std::is_base_of_v<Container, std::decay_t<Cont_>>), bool>
-    = true>
+template <typename Container, typename EntryDef_, typename Cont_,
+          std::enable_if_t<(IsBaseEntryDefinition_v<EntryDef_> && std::is_base_of_v<Container, std::decay_t<Cont_>>),
+                           bool> = true>
 EntryType_t<EntryDef_> getByValueThroughRef(const EntryDef_& entryDef, Cont_&& c,
                                             const ParseOptions& opts = ParseOptions{}) {
     using Ret = EntryType_t<EntryDef_>;
@@ -130,8 +129,7 @@ void checkForNoAdditionalKeys(const T& container, const Rec& record, const Parse
 template <typename EntryDef_, typename FromContainer,
           std::enable_if_t<(IsEntryDefinition_v<std::decay_t<EntryDef_>> && !IsRecord_v<std::decay_t<FromContainer>>
                             && EntryParserIsSpecialized_v<std::decay_t<FromContainer>>),
-                           bool>
-          = true>
+                           bool> = true>
 EntryType_t<EntryDef_> parseEntry(const EntryDef_& entryDef, FromContainer&& cont,
                                   const ParseOptions& opts = ParseOptions{}) {
     return EntryParser<std::decay_t<FromContainer>>::getByRef(entryDef.toBase(), std::forward<FromContainer>(cont),
@@ -142,8 +140,7 @@ EntryType_t<EntryDef_> parseEntry(const EntryDef_& entryDef, FromContainer&& con
 template <typename EntryDef_, typename FromContainer,
           std::enable_if_t<(IsEntryDefinition_v<std::decay_t<EntryDef_>> && !IsRecord_v<std::decay_t<FromContainer>>
                             && EntryParserIsSpecialized_v<std::decay_t<FromContainer>>),
-                           bool>
-          = true>
+                           bool> = true>
 EntryType_t<EntryDef_> parseEntryByValue(const EntryDef_& entryDef, FromContainer&& cont,
                                          const ParseOptions& opts = ParseOptions{}) {
     return EntryParser<std::decay_t<FromContainer>>::getByValue(entryDef.toBase(), std::forward<FromContainer>(cont),
@@ -152,10 +149,9 @@ EntryType_t<EntryDef_> parseEntryByValue(const EntryDef_& entryDef, FromContaine
 
 
 // parsing from other record
-template <
-    typename EntryDef_, typename FromContainer,
-    std::enable_if_t<(IsEntryDefinition_v<std::decay_t<EntryDef_>> && IsRecord_v<std::decay_t<FromContainer>>), bool>
-    = true>
+template <typename EntryDef_, typename FromContainer,
+          std::enable_if_t<(IsEntryDefinition_v<std::decay_t<EntryDef_>> && IsRecord_v<std::decay_t<FromContainer>>),
+                           bool> = true>
 EntryType_t<EntryDef_> parseEntry(const EntryDef_& entryDef, FromContainer&& cont,
                                   const ParseOptions& = ParseOptions{}) {
     return entryDef.get(std::forward<FromContainer>(cont));
@@ -163,10 +159,9 @@ EntryType_t<EntryDef_> parseEntry(const EntryDef_& entryDef, FromContainer&& con
 
 
 // parsing from other record
-template <
-    typename EntryDef_, typename FromContainer,
-    std::enable_if_t<(IsEntryDefinition_v<std::decay_t<EntryDef_>> && IsRecord_v<std::decay_t<FromContainer>>), bool>
-    = true>
+template <typename EntryDef_, typename FromContainer,
+          std::enable_if_t<(IsEntryDefinition_v<std::decay_t<EntryDef_>> && IsRecord_v<std::decay_t<FromContainer>>),
+                           bool> = true>
 EntryType_t<EntryDef_> parseEntryByValue(const EntryDef_& entryDef, FromContainer&& cont,
                                          const ParseOptions& opts = ParseOptions{}) {
     auto ret = entryDef.get(std::forward<FromContainer>(cont));
@@ -175,10 +170,10 @@ EntryType_t<EntryDef_> parseEntryByValue(const EntryDef_& entryDef, FromContaine
 }
 
 
-template <typename RecordType, typename FromContainer,
-          std::enable_if_t<
-              IsRecord_v<std::decay_t<FromContainer>> || EntryParserIsSpecialized_v<std::decay_t<FromContainer>>, bool>
-          = true>
+template <
+    typename RecordType, typename FromContainer,
+    std::enable_if_t<IsRecord_v<std::decay_t<FromContainer>> || EntryParserIsSpecialized_v<std::decay_t<FromContainer>>,
+                     bool> = true>
 void parseRecord(RecordType& rec, FromContainer&& cont, const ParseOptions& opts = ParseOptions{}) {
     checkForNoAdditionalKeys(cont, rec, opts);
     std::apply(
@@ -188,10 +183,10 @@ void parseRecord(RecordType& rec, FromContainer&& cont, const ParseOptions& opts
         recordEntries(rec));
 }
 
-template <typename RecordType, typename FromContainer,
-          std::enable_if_t<
-              IsRecord_v<std::decay_t<FromContainer>> || EntryParserIsSpecialized_v<std::decay_t<FromContainer>>, bool>
-          = true>
+template <
+    typename RecordType, typename FromContainer,
+    std::enable_if_t<IsRecord_v<std::decay_t<FromContainer>> || EntryParserIsSpecialized_v<std::decay_t<FromContainer>>,
+                     bool> = true>
 void parseRecordByValue(RecordType& rec, FromContainer&& cont, const ParseOptions& opts = ParseOptions{}) {
     checkForNoAdditionalKeys(cont, rec, opts);
     std::apply(
@@ -201,20 +196,20 @@ void parseRecordByValue(RecordType& rec, FromContainer&& cont, const ParseOption
         recordEntries(rec));
 }
 
-template <typename RecordType, typename FromContainer,
-          std::enable_if_t<
-              IsRecord_v<std::decay_t<FromContainer>> || EntryParserIsSpecialized_v<std::decay_t<FromContainer>>, bool>
-          = true>
+template <
+    typename RecordType, typename FromContainer,
+    std::enable_if_t<IsRecord_v<std::decay_t<FromContainer>> || EntryParserIsSpecialized_v<std::decay_t<FromContainer>>,
+                     bool> = true>
 RecordType parseRecord(FromContainer&& cont, const ParseOptions& opts = ParseOptions{}) {
     RecordType rec;
     parseRecord(rec, std::forward<FromContainer>(cont), opts);
     return rec;
 }
 
-template <typename RecordType, typename FromContainer,
-          std::enable_if_t<
-              IsRecord_v<std::decay_t<FromContainer>> || EntryParserIsSpecialized_v<std::decay_t<FromContainer>>, bool>
-          = true>
+template <
+    typename RecordType, typename FromContainer,
+    std::enable_if_t<IsRecord_v<std::decay_t<FromContainer>> || EntryParserIsSpecialized_v<std::decay_t<FromContainer>>,
+                     bool> = true>
 RecordType parseRecordByValue(FromContainer&& cont, const ParseOptions& opts = ParseOptions{}) {
     RecordType rec;
     parseRecordByValue(rec, std::forward<FromContainer>(cont), opts);
@@ -226,40 +221,40 @@ RecordType parseRecordByValue(FromContainer&& cont, const ParseOptions& opts = P
 // "Reading" record (parsing, applying defaults and validating)
 //-----------------------------------------------------------------------------
 
-template <typename RecordType, typename FromContainer,
-          std::enable_if_t<
-              IsRecord_v<std::decay_t<FromContainer>> || EntryParserIsSpecialized_v<std::decay_t<FromContainer>>, bool>
-          = true>
+template <
+    typename RecordType, typename FromContainer,
+    std::enable_if_t<IsRecord_v<std::decay_t<FromContainer>> || EntryParserIsSpecialized_v<std::decay_t<FromContainer>>,
+                     bool> = true>
 void readRecord(RecordType& rec, FromContainer&& cont, const ParseOptions& opts = ParseOptions{}) {
     parseRecord(rec, std::forward<FromContainer>(cont), opts);
     applyRecordDefaults(rec);
     validateRecord(rec);
 }
 
-template <typename RecordType, typename FromContainer,
-          std::enable_if_t<
-              IsRecord_v<std::decay_t<FromContainer>> || EntryParserIsSpecialized_v<std::decay_t<FromContainer>>, bool>
-          = true>
+template <
+    typename RecordType, typename FromContainer,
+    std::enable_if_t<IsRecord_v<std::decay_t<FromContainer>> || EntryParserIsSpecialized_v<std::decay_t<FromContainer>>,
+                     bool> = true>
 RecordType readRecord(FromContainer&& cont, const ParseOptions& opts = ParseOptions{}) {
     RecordType rec;
     readRecord(rec, std::forward<FromContainer>(cont), opts);
     return rec;
 }
 
-template <typename RecordType, typename FromContainer,
-          std::enable_if_t<
-              IsRecord_v<std::decay_t<FromContainer>> || EntryParserIsSpecialized_v<std::decay_t<FromContainer>>, bool>
-          = true>
+template <
+    typename RecordType, typename FromContainer,
+    std::enable_if_t<IsRecord_v<std::decay_t<FromContainer>> || EntryParserIsSpecialized_v<std::decay_t<FromContainer>>,
+                     bool> = true>
 void readRecordByValue(RecordType& rec, FromContainer&& cont, const ParseOptions& opts = ParseOptions{}) {
     parseRecordByValue(rec, std::forward<FromContainer>(cont), opts);
     applyRecordDefaults(rec);
     validateRecord(rec);
 }
 
-template <typename RecordType, typename FromContainer,
-          std::enable_if_t<
-              IsRecord_v<std::decay_t<FromContainer>> || EntryParserIsSpecialized_v<std::decay_t<FromContainer>>, bool>
-          = true>
+template <
+    typename RecordType, typename FromContainer,
+    std::enable_if_t<IsRecord_v<std::decay_t<FromContainer>> || EntryParserIsSpecialized_v<std::decay_t<FromContainer>>,
+                     bool> = true>
 RecordType readRecordByValue(FromContainer&& cont, const ParseOptions& opts = ParseOptions{}) {
     RecordType rec;
     readRecordByValue(rec, std::forward<FromContainer>(cont), opts);

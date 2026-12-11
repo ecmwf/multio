@@ -104,8 +104,10 @@ cxx-compiler-binary = "g++"
 fortran-compiler-binary = "gfortran"
 time = "01:30:00"
 
+# GNU without MPI
 [[matrix.build-hpc.include]]
 
+# Intel 2023.2.0 without MPI
 [[matrix.build-hpc.include]]
 cxx-compiler = "icpc-2023.2.0"
 fortran-compiler = "ifort-2023.2.0"
@@ -115,6 +117,7 @@ c-compiler-binary = "icc"
 cxx-compiler-binary = "icpc"
 fortran-compiler-binary = "ifort"
 
+# Intel 2025.3.1 without MPI
 [[matrix.build-hpc.include]]
 cxx-compiler = "icpx-2025.3.1"
 fortran-compiler = "ifx-2025.3.1"
@@ -123,6 +126,31 @@ modules = ["load prgenv/intel-llvm", "unload intel", "load intel/2025.3.1", "loa
 c-compiler-binary = "icx"
 cxx-compiler-binary = "icpx"
 fortran-compiler-binary = "ifx"
+
+
+# CY49r2 (ERA6) production environment
+# See: https://github.com/ecmwf-ifs/ifs-bundle/blob/CY49R2/arch/ecmwf/hpc2020/intel/2021.4.0/hpcx-openmpi/2.9.0/env.sh
+[[matrix.build-hpc.include]]
+cxx-compiler = "icpc-2021.4.0"
+fortran-compiler = "ifort-2021.4.0"
+platform = "hpc-atos-intel"
+modules = ["load prgenv/intel", "unload intel", "load intel/2021.4.0", "load hpcx-openmpi/2.9.0", "load cmake/3.25.2", "load ninja/1.10.0", "load aec/1.1.4"]
+c-compiler-binary = "icc"
+cxx-compiler-binary = "icpc"
+fortran-compiler-binary = "ifort"
+
+
+# CY50r2 production environment
+# See: https://github.com/ecmwf-ifs/ifs-bundle/blob/CY50R2/arch/ecmwf/hpc2020/intel/2023.2.0/hpcx-openmpi/2.9.0/env.sh
+[[matrix.build-hpc.include]]
+cxx-compiler = "icpc-2023.2.0"
+fortran-compiler = "ifort-2023.2.0"
+platform = "hpc-atos-intel"
+modules = ["load prgenv/intel", "unload intel", "load intel/2023.2.0", "load hpcx-openmpi/2.9.0", "load cmake/3.25.2", "load ninja/1.10.0", "load aec/1.1.4"]
+c-compiler-binary = "icc"
+cxx-compiler-binary = "icpc"
+fortran-compiler-binary = "ifort"
+
 
 [matrix.python]
 packages = ["pymultio"]

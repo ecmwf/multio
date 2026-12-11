@@ -151,10 +151,9 @@ struct DefaultPointerAccessor {};
 template <typename PointerAccessor, typename EntryType>
 struct AccessFunctor {
     // Get const&
-    template <typename Container,
-              std::enable_if_t<
-                  std::is_lvalue_reference_v<Container> && std::is_const_v<std::remove_reference_t<Container>>, bool>
-              = true>
+    template <typename Container, std::enable_if_t<std::is_lvalue_reference_v<Container>
+                                                       && std::is_const_v<std::remove_reference_t<Container>>,
+                                                   bool> = true>
     const EntryType& operator()(Container&& cont) const {
         static_assert(
             std::is_same_v<const EntryType*,
@@ -164,10 +163,9 @@ struct AccessFunctor {
     }  // namespace multio::datamod
 
     // Get &
-    template <typename Container,
-              std::enable_if_t<
-                  std::is_lvalue_reference_v<Container> && !std::is_const_v<std::remove_reference_t<Container>>, bool>
-              = true>
+    template <typename Container, std::enable_if_t<std::is_lvalue_reference_v<Container>
+                                                       && !std::is_const_v<std::remove_reference_t<Container>>,
+                                                   bool> = true>
     EntryType& operator()(Container&& cont) const {
         static_assert(
             std::is_same_v<EntryType*,
@@ -406,8 +404,7 @@ struct EntryDef : BaseEntryDef<ValueType_, tag_> {
     template <typename NewDefValFtor,
               std::enable_if_t<!std::is_convertible_v<NewDefValFtor, ValueType>
                                    && std::is_convertible_v<std::invoke_result_t<NewDefValFtor>, ValueType>,
-                               bool>
-              = true>
+                               bool> = true>
     constexpr auto withDefault(NewDefValFtor&& ftor) const {
         return EntryDef<ValueType_, EntryTag::Defaulted, PointerAccessor, std::decay_t<NewDefValFtor>>{
             Base::key_, std::move(accessor_), std::forward<NewDefValFtor>(ftor), Base::description_};

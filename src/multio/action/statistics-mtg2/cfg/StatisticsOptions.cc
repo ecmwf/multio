@@ -1,5 +1,9 @@
 #include "StatisticsOptions.h"
 
+#include <algorithm>
+#include <cctype>
+#include <sstream>
+
 #include "eckit/exception/Exceptions.h"
 
 #include "eckit/filesystem/PathName.h"
@@ -146,16 +150,41 @@ std::optional<OutputTimeReference> parseOutputTimeRef(const eckit::LocalConfigur
     throw eckit::UserError(os.str(), Here());
 }
 
+namespace {
+
+// Printable form of any configuration value (map, list or scalar), for error messages
+std::string printValue(const eckit::LocalConfiguration& cfg, const std::string& name) {
+    std::ostringstream os;
+    os << cfg.getSubConfiguration(name);
+    return os.str();
+}
+
+}  // namespace
+
 std::vector<std::pair<std::string, std::string>> parseSetMetadata(const eckit::LocalConfiguration& cfg) {
     if (!cfg.has("set-metadata")) {
         return {};
+    }
+
+    if (!cfg.isSubConfiguration("set-metadata")) {
+        std::ostringstream os;
+        os << "statistics-mtg2: \"options.set-metadata\" must be a map of key: value, e.g." << std::endl
+           << "  set-metadata:" << std::endl
+           << "    stream: sfmd" << std::endl
+           << "but got " << (cfg.isList("set-metadata") ? "a list (remove the leading \"-\")" : "something else")
+           << ": " << printValue(cfg, "set-metadata");
+        throw eckit::UserError(os.str(), Here());
     }
 
     auto subCfg = cfg.getSubConfiguration("set-metadata");
     std::vector<std::pair<std::string, std::string>> res;
     for (auto key : subCfg.keys()) {
         auto value = subCfg.getString(key);
-        res.emplace_back(std::pair<std::string, std::string>(key, value));
+        if (key == "stream") {
+            std::transform(value.begin(), value.end(), value.begin(),
+                           [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        }
+        res.emplace_back(key, value);
     }
     return res;
 }

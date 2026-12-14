@@ -57,7 +57,7 @@ Message getMessage(int step, std::variant<std::string, int> timespan) {
                        {"expver", "test"},
                        {"grid", "45/45"},
                        {"packing", "ccsds"},
-                       {"param", 228},
+                       {"param", 228228},
                        {"levtype", "sfc"},
                        {"date", 2026'10'02},
                        {"time", 00'00},

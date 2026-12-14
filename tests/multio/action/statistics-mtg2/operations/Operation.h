@@ -8,7 +8,7 @@
 #include "eckit/testing/Test.h"
 
 
-inline constexpr std::size_t SIZE = 4096;
+inline constexpr std::size_t SIZE = 40;
 
 // The inputs are daily samples
 inline constexpr std::int64_t SAMPLE_DISTANCE_IN_SECONDS = 24 * 3600;
@@ -287,7 +287,7 @@ private:
 
         auto md = Metadata({{"param", 130},
                             {"levtype", "sfc"},
-                            {"grid", "custom"},
+                            {"grid", "45/45"},
                             {"date", date},
                             {"time", time},
                             {"step", step},

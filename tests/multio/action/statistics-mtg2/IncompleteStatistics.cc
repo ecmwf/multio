@@ -49,7 +49,7 @@ void startSimulation(MultioTestEnvironment& env) {
 void sendField(MultioTestEnvironment& env, std::int64_t step, std::int64_t distance = 3600) {
     Metadata md{{{"param", 130},
                  {"levtype", "sfc"},
-                 {"grid", "none"},
+                 {"grid", "N80"},
                  {"date", 2026'01'01},
                  {"time", 0},
                  {"step", step},

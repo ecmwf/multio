@@ -1510,10 +1510,10 @@ IMPLICIT NONE
 
   ! Satellite parameters
   ! --------------------------------------------------------------------
-  ! NGRBCLBT    - 228200 - Cloud top brightness temperature
-  ! NGRBCSBT    - 228201 - Cloud surface brightness temperature
-  ! NGRBCDRFL   - 228202 - Cloud directional reflectance
-  ! NGRBCRRFL   - 228203 - Cloud reflectance
+  ! NGRBCLBT    - 260510 - Cloudy brightness temperature
+  ! NGRBCSBT    - 260511 - Clear-sky brightness temperature
+  ! NGRBCDRFL   - 260512 - Cloudy reflectance
+  ! NGRBCRRFL   - 260513 - Clear-sky reflectance
 
 
   SELECT CASE ( IPREFIX )

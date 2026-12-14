@@ -14,7 +14,7 @@ This document records the current understanding of `statistics-mtg2`, the design
 ## Action Architecture
 
 - `Statistics` is the `statistics-mtg2` chained action and main coordinator.
-- Fields are grouped by parameter, level, level type, grid/truncation, precision, and source peer.
+- Fields are grouped by parameter, level, level type, grid, precision, and source peer.
 - Each field owns a `TemporalStatistics` instance containing:
   - an `OperationWindow`;
   - a calendar `PeriodUpdater`;

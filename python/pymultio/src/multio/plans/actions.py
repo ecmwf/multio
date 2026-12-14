@@ -156,11 +156,17 @@ class Mars2Mars(Action):
 
     Every field that reaches the action is converted: metkit applies all of its rules, there is no switch for
     individual rules. Put a `Select` action in front of it to choose the fields whose keys should be converted.
+
+    Fields whose stream is listed in `preserve_streams` keep that stream (e.g. `waef` is not turned into `enfo`);
+    all their other keys are still converted.
     """
 
     type: Literal["mars2mars"] = Field("mars2mars", init=False)
     mars2mars_options: dict[str, bool | str] | None = Field(
         None, description="Options forwarded to the metkit mars2mars API"
+    )
+    preserve_streams: list[str] | None = Field(
+        None, description="Streams that are kept instead of being mapped to another stream (e.g. wave, waef)"
     )
 
 

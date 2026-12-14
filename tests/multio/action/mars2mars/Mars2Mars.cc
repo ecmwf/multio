@@ -51,6 +51,35 @@ const std::string unrestrictedPlan = R"json({
     ]
 })json";
 
+/// A plan that keeps the ensemble wave stream but lets every other stream be mapped.
+const std::string preserveWaefPlan = R"json({
+    "name": "mars2mars_preserve_streams_test",
+    "actions": [
+        { "type": "mars2mars", "preserve-streams": ["waef"] },
+        { "type": "debug-sink" }
+    ]
+})json";
+
+/// Metadata of an operational wave field: significant wave height (140229).
+Metadata waveField(const std::string& stream, const std::string& type) {
+    auto md = Metadata({
+        {"class", "od"},
+        {"stream", stream},
+        {"type", type},
+        {"expver", "0001"},
+        {"date", 20260901},
+        {"time", 0},
+        {"step", 6},
+        {"param", 140229},
+        {"levtype", "sfc"},
+        {"grid", "O1280"},
+    });
+    if (type == "pf") {
+        md.set("number", std::int64_t{1});
+    }
+    return md;
+}
+
 /// Metadata of an AIFS single forecast field as the anemoi multio plugin sends it.
 Metadata aifsField(std::int64_t param, const std::string& levtype) {
     return Metadata({
@@ -165,6 +194,46 @@ CASE("Without a select action a rule that needs value scaling is an error") {
     // 228 -> 228228 requires scaleValuesBy=1000 which this action cannot honour
     EXPECT_THROWS(env.process(fieldMessage(aifsField(228, "sfc"))));
     EXPECT_EQUAL(env.debugSink().size(), 0);
+}
+
+CASE("Wave streams are mapped to the atmospheric streams by default") {
+    auto env = MultioTestEnvironment(unrestrictedPlan);
+
+    EXPECT_NO_THROW(env.process(fieldMessage(waveField("waef", "pf"))));
+    EXPECT_NO_THROW(env.process(fieldMessage(waveField("wave", "fc"))));
+    EXPECT_EQUAL(env.debugSink().size(), 2);
+
+    EXPECT_EQUAL(env.debugSink().front().metadata().get<std::string>("stream"), "enfo");
+    env.debugSink().pop();
+    EXPECT_EQUAL(env.debugSink().front().metadata().get<std::string>("stream"), "oper");
+}
+
+CASE("A stream listed in preserve-streams is kept, the others are still mapped") {
+    auto env = MultioTestEnvironment(preserveWaefPlan);
+
+    EXPECT_NO_THROW(env.process(fieldMessage(waveField("waef", "pf"))));
+    EXPECT_NO_THROW(env.process(fieldMessage(waveField("wave", "fc"))));
+    EXPECT_EQUAL(env.debugSink().size(), 2);
+
+    const auto& waef = env.debugSink().front().metadata();
+    EXPECT_EQUAL(waef.get<std::string>("stream"), "waef");
+    EXPECT_EQUAL(waef.get<std::int64_t>("param"), 140229);
+    EXPECT_EQUAL(waef.get<std::int64_t>("number"), 1);
+    env.debugSink().pop();
+
+    EXPECT_EQUAL(env.debugSink().front().metadata().get<std::string>("stream"), "oper");
+}
+
+CASE("preserve-streams must be a list of stream names") {
+    const std::string badPlan = R"json({
+        "name": "mars2mars_bad_preserve_streams_test",
+        "actions": [
+            { "type": "mars2mars", "preserve-streams": "waef" },
+            { "type": "debug-sink" }
+        ]
+    })json";
+
+    EXPECT_THROWS(MultioTestEnvironment{badPlan});
 }
 
 CASE("Non-field messages pass through") {

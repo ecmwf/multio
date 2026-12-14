@@ -33,6 +33,12 @@ if( HAVE_MIR )
     )
 endif()
 
+if( HAVE_GSW )
+    list( APPEND multio_action_plugins
+        multio-action-eos-conversion
+    )
+endif()
+
 # Source files
 list( APPEND multio_capi_srcs
     multio_capi_types.h

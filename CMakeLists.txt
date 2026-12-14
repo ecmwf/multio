@@ -64,6 +64,12 @@ ecbuild_add_option( FEATURE PGEN
                     DESCRIPTION "Use pgen for Maestro product-generation workflow"
                     REQUIRED_PACKAGES "NAME pgen VERSION 1.13.0" )
 
+### eos-conversion action (TEOS-10 -> EOS-80 for ocean temperature/salinity)
+ecbuild_add_option( FEATURE GSW
+                    DEFAULT OFF
+                    DESCRIPTION "Enable the eos-conversion action (TEOS-10 to EOS-80) using GSW-C"
+                    REQUIRED_PACKAGES "NAME gsw VERSION 3.6" )
+
 ### ecflow-light (optional, for ecFlow reporting from the server)
 ecbuild_add_option( FEATURE ECFLOW_LIGHT
                     DEFAULT OFF

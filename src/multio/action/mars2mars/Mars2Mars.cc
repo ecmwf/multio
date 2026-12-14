@@ -10,6 +10,7 @@
 
 #include "Mars2Mars.h"
 
+#include <set>
 #include <sstream>
 #include <unordered_set>
 
@@ -73,6 +74,21 @@ std::unique_ptr<metkit::mars2mars::Mars2Mars> makeConverter(const ComponentConfi
     }
 
     return std::make_unique<metkit::mars2mars::Mars2Mars>(validatedConf);
+}
+
+std::set<std::string> parsePreserveStreams(const ComponentConfiguration& compConf) {
+    const auto& actionConf = compConf.parsedConfig();
+
+    if (!actionConf.has("preserve-streams")) {
+        return {};
+    }
+
+    if (!actionConf.isStringList("preserve-streams")) {
+        throw eckit::UserError("mars2mars option 'preserve-streams' must be a list of stream names", Here());
+    }
+
+    const auto streams = actionConf.getStringVector("preserve-streams");
+    return {streams.begin(), streams.end()};
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -141,7 +157,7 @@ std::string describe(const eckit::LocalConfiguration& mars) {
 //----------------------------------------------------------------------------------------------------------------------
 
 Mars2Mars::Mars2Mars(const ComponentConfiguration& compConf) :
-    ChainedAction{compConf}, converter_{makeConverter(compConf)} {}
+    ChainedAction{compConf}, converter_{makeConverter(compConf)}, preserveStreams_{parsePreserveStreams(compConf)} {}
 
 void Mars2Mars::executeImpl(Message msg) {
     // Pass through everything that is not a field (flush, notification, ...)
@@ -188,7 +204,14 @@ void Mars2Mars::applyInplace(message::Metadata& md) {
 
     // Keys the rules added or changed. Unchanged keys are left alone so that the
     // metadata keeps the representation the producer used.
+    // Fields of a stream listed in `preserve-streams` keep that stream; all their other keys are converted.
+    const bool preserveStream
+        = !preserveStreams_.empty() && marsIn.has("stream") && preserveStreams_.count(marsIn.getString("stream")) != 0;
+
     for (const auto& key : result.mars.keys()) {
+        if (preserveStream && key == "stream") {
+            continue;
+        }
         if (!sameValue(marsIn, result.mars, key)) {
             setFromConfiguration(md, result.mars, key, key);
         }
@@ -196,7 +219,13 @@ void Mars2Mars::applyInplace(message::Metadata& md) {
 }
 
 void Mars2Mars::print(std::ostream& os) const {
-    os << "Mars2Mars()";
+    os << "Mars2Mars(preserve-streams=[";
+    const char* sep = "";
+    for (const auto& stream : preserveStreams_) {
+        os << sep << stream;
+        sep = ", ";
+    }
+    os << "])";
 }
 
 //----------------------------------------------------------------------------------------------------------------------

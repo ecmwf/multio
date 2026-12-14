@@ -26,10 +26,16 @@
 ///   # Optional. Forwarded to the metkit API.
 ///   mars2mars-options:
 ///     printErrorStackToStdErr: false
+///   # Optional. Fields of these streams keep their stream; all their other keys are converted.
+///   preserve-streams: [wave, waef]
 /// @endcode
 ///
 /// The action converts every field it receives: metkit applies *all* of its rules, there is
-/// no switch for individual rules. Some rules (local-to-WMO parameter renames) also require
+/// no switch for individual rules. The one exception is `preserve-streams`: metkit maps the
+/// wave streams to their atmospheric counterparts (`wave` to `oper`, `waef` to `enfo`, ...) and
+/// the retired `scda` and `scwv` to `oper`. A field whose incoming stream is listed keeps it.
+/// The metkit rules still run on the mapped stream, only the result for `stream` is not
+/// written back. Some rules (local-to-WMO parameter renames) also require
 /// the field values to be scaled. This action does not transform values and fails loudly
 /// when such a rule fires. Selecting the fields is not its job: put a `select` action in
 /// front of it, in a plan of its own, so that only the fields whose keys need renaming
@@ -38,6 +44,8 @@
 #pragma once
 
 #include <memory>
+#include <set>
+#include <string>
 
 #include "metkit/mars2mars/api/Mars2Mars.h"
 
@@ -59,6 +67,9 @@ private:
     void applyInplace(message::Metadata& md);
 
     std::unique_ptr<metkit::mars2mars::Mars2Mars> converter_;
+
+    /// Incoming streams that are kept as they are instead of being replaced by the stream metkit maps them to.
+    std::set<std::string> preserveStreams_;
 };
 
 //----------------------------------------------------------------------------------------------------------------------

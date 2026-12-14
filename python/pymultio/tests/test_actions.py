@@ -32,6 +32,7 @@ def test_allow_dash():
         (EncodeMTG, "encode-mtg2", {"cached": True}),
         (Mars2Mars, "mars2mars", {}),
         (Mars2Mars, "mars2mars", {"mars2mars-options": {"printErrorStackToStdErr": False}}),
+        (Mars2Mars, "mars2mars", {"preserve-streams": ["wave", "waef"]}),
         (Transport, "transport", {"target": "target"}),
         (Aggregation, "aggregation", {}),
         (Sink, "sink", {"sinks": [{"append": True, "path": "debug.grib", "per-server": False, "type": "file"}]}),

@@ -24,7 +24,7 @@ std::vector<message::Metadata> aifsSingleParams() {
     }
 
     // SFC params stat
-    for (auto param : std::vector<int>{{143, 228}}) {
+    for (auto param : std::vector<int>{{228143, 228228}}) {
         // TODO(pgeier) don't know if the timespan is right - added to fix test
         res.push_back({{"param", param}, {"levtype", "sfc"}, {"timespan", 1}});
     }

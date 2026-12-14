@@ -13,9 +13,12 @@
 
 #pragma once
 
+#include <cstdint>
 #include <map>
+#include <optional>
 #include <string>
 #include <unordered_set>
+#include <variant>
 #include <vector>
 
 #include "eckit/types/Types.h"
@@ -27,6 +30,80 @@ class LocalConfiguration;
 }
 
 namespace multio::message::match {
+
+//--------------------------------------------------------------------------------------------------
+
+/// Numeric value used by conditions. Integers are compared exactly, mixed or floating point values as doubles.
+using Number = std::variant<std::int64_t, double>;
+
+/// Extracts a number from a metadata value (int64, double or float). Returns nullopt for any other type.
+std::optional<Number> toNumber(const MetadataValue& v);
+
+
+/// Arithmetic progression (or plain interval if `by` is not given): from <= v [<= to] [and (v - from) % by == 0]
+struct Range {
+    Number from;
+    std::optional<Number> to;
+    std::optional<Number> by;
+
+    bool matches(const Number& v) const;
+};
+
+enum class Comparison : unsigned
+{
+    GreaterThan,
+    GreaterEqualTo,
+    LowerThan,
+    LowerEqualTo,
+};
+
+struct Bound {
+    Comparison op;
+    Number value;
+
+    bool matches(const Number& v) const;
+};
+
+/// Condition on a single numeric key, configured with a map instead of a list of values.
+/// The map is EITHER a single bound OR a from/to/by range - never both:
+///
+///   step:
+///     gt: 0                       # exactly one of gt/greater-than, ge/greater-equal-to,
+///                                 #                lt/lower-than, le/lower-equal-to (a single number)
+///   step:
+///     from: [0, 24, 144]          # from + to, from + by (unbounded) or from + to + by
+///     to: [24, 144, 360]          # inclusive; with `by` it must be reached from `from` in steps of `by`
+///     by: [1, 3, 6]               # scalars or lists; lists must have equal length, scalars are broadcast
+///
+/// A range matches if the value lies in any of its segments.
+///
+/// The condition applies to any key whose metadata value is a number (int64, double or float), e.g. `step`,
+/// `levelist`, `number`, `date`. NaN never matches. A value that is not a number (e.g. a step given as the
+/// string "90m") is not supported: matching throws with `enforce-same-key-types` (the default), and the value
+/// does not match without it.
+class NumericCondition {
+public:
+    NumericCondition(const eckit::LocalConfiguration& cfg, const std::string& key);
+
+    bool matches(const Number& v) const;
+
+private:
+    friend std::ostream& operator<<(std::ostream& os, const NumericCondition& c) {
+        c.print(os);
+        return os;
+    }
+
+    void print(std::ostream& os) const;
+
+    std::vector<Range> ranges_;   // OR - empty if the condition is a bound
+    std::optional<Bound> bound_;  // set if the condition is a bound
+};
+
+/// What a single key is matched against: a set of exact values or a numeric condition
+struct KeyMatcher {
+    std::unordered_set<MetadataValue> values;
+    std::optional<NumericCondition> condition;
+};
 
 //--------------------------------------------------------------------------------------------------
 
@@ -68,7 +145,7 @@ private:  // members
     Predicate predicate_;
     bool enforceSameKeyTypes_;
     // Use vectorbecause we only iterate over key-pair values
-    std::vector<std::pair<typename MetadataTypes::KeyType, std::unordered_set<MetadataValue>>> matcher_;
+    std::vector<std::pair<typename MetadataTypes::KeyType, KeyMatcher>> matcher_;
 };
 
 //--------------------------------------------------------------------------------------------------

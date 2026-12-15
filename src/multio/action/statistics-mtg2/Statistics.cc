@@ -25,7 +25,6 @@
 #include "eckit/runtime/Main.h"
 #include "eckit/types/DateTime.h"
 #include "multio/LibMultio.h"
-#include "multio/action/statistics-mtg2/TypeOfStatisticalProcessing.h"
 #include "multio/action/statistics-mtg2/cfg/StatisticsOptions.h"
 #include "multio/datamod/ContainerInterop.h"
 #include "multio/datamod/MarsKeys.h"
@@ -139,6 +138,8 @@ Statistics::Statistics(const ComponentConfiguration& compConf) :
     opt_{compConf.parsedConfig().getSubConfiguration("options")},
     operations_{compConf.parsedConfig().getStringVector("operations")},
     outputFrequency_{compConf.parsedConfig().getString("output-frequency")},
+    paramMapping_{StatisticsParamMapping::makeStatisticsParamMapping()},
+    operationMapping_{StatisticsOperationMapping::makeStatisticsOperationMapping()},
     IOmanager_{StatisticsIOFactory::instance().build(opt_.restartLib(), opt_.restartPath(), opt_.restartPrefix())} {}
 
 void Statistics::handleSimulationStart(const FlushMetadataKeys& flush) {
@@ -593,13 +594,15 @@ void Statistics::emitStatistics(TemporalStatistics& ts, message::Peer source, me
                 dm::dumpEntry(dm::TIMESPAN, dm::TIMESPAN.makeEntry(timespan), md);
                 dm::dumpEntry(dm::TimeIncrementInSeconds,
                               dm::TimeIncrementInSeconds.makeEntry(cfg.outputStepInSeconds()), md);
-                applyParamMapping(md, opname, !opt_.disableStrictMapping());
+                paramMapping_.applyMapping(md, opname, !opt_.disableStrictMapping());
             }
             else {
                 if (!opt_.disableSquashing()
-                    && (((*it)->isComposable() && hasOperation(dm::parseEntry(dm::PARAM, md).get().id(), opname))
+                    && (((*it)->isComposable()
+                         && operationMapping_.hasOperation(dm::parseEntry(dm::PARAM, md).get().id(), opname))
                         || (opname == "difference"
-                            && hasOperation(dm::parseEntry(dm::PARAM, md).get().id(), "accumulate")))) {
+                            && operationMapping_.hasOperation(dm::parseEntry(dm::PARAM, md).get().id(),
+                                                              "accumulate")))) {
                     if (currentLoop > 2) {
                         throw eckit::NotImplemented(
                             "Squashing is not implemented for fields with stattype, consider setting option "

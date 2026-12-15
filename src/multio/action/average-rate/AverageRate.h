@@ -24,6 +24,10 @@
 
 namespace multio::action::average_rate {
 
+namespace {
+using Param2ParamMap = std::unordered_map<std::int64_t, std::int64_t>;
+}
+
 namespace dm = multio::datamod;
 
 //---------------------------- Input Metadata Keys ----------------------------
@@ -79,6 +83,8 @@ private:
     void compute(message::Message& msg) const;
 
     void print(std::ostream&) const override;
+
+    const Param2ParamMap paramMappings_;
 };
 
 }  // namespace multio::action::average_rate

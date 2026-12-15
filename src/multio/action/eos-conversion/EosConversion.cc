@@ -259,6 +259,7 @@ const EosConversion::LevelFactors& EosConversion::levelFactors(double depth) {
 
     LevelFactors lf;
     lf.spFactor.resize(n);
+#pragma omp parallel for schedule(static)
     for (std::size_t i = 0; i < n; ++i) {
         if (gsw_sp_from_sa_baltic(35.0, lon_[i], lat_[i]) < GSW_ERROR_LIMIT) {
             lf.spFactor[i] = std::numeric_limits<double>::quiet_NaN();
@@ -342,6 +343,8 @@ void EosConversion::convertImpl(message::Message& temperature, message::Message&
     auto* t = static_cast<Precision*>(temperature.payload().modifyData());
     auto* s = static_cast<Precision*>(salinity.payload().modifyData());
 
+    // Points are independent; shared data (ocean, lf, lon_, lat_) is only read
+#pragma omp parallel for schedule(static)
     for (std::size_t i = 0; i < n; ++i) {
         if (!ocean[i] || (tMissing && t[i] == *tMissing) || (sMissing && s[i] == *sMissing)) {
             continue;

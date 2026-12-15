@@ -60,7 +60,7 @@ foreach (_n
         TARGET        ${PREFIX}_compare_reference
         TEST_REQUIRES ${DATA_PREFIX}_get_data_interpolate_healpix ${PREFIX}_direct
         COMMAND       grib_compare
-        ARGS          Reference_reduced_gg_to_HEALPix_${_n}_nested.grib MultIO_reduced_gg_to_HEALPix_${_n}_nested_direct.grib
+        ARGS          -P -T 10 Reference_reduced_gg_to_HEALPix_${_n}_nested.grib MultIO_reduced_gg_to_HEALPix_${_n}_nested_direct.grib
     )
 
 endforeach()

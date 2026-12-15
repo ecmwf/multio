@@ -11,8 +11,10 @@
 #include "EosConversion.h"
 
 #include <cmath>
+#include <cstdint>
 #include <limits>
 #include <sstream>
+#include <type_traits>
 
 #include "atlas/grid.h"
 #include "atlas/library.h"
@@ -37,6 +39,29 @@ const std::vector<std::string> defaultMatchKeys{"level",       "step",        "s
 std::string fullGridName(const std::string& grid) {
     // eORCA1 -> eORCA1_T ; an explicit subtype (eORCA1_T) is kept as is
     return (grid.find('_') == std::string::npos) ? grid + "_T" : grid;
+}
+
+// Depth in metres from metadata. NEMO sends it as a double, but a whole-number depth (e.g. 0.0 at the surface) is
+// written as "0" in the metadata string that is passed between client and server, and comes back as an integer.
+// Both are accepted here, so a plain integer does not make the action fail.
+double depthFromMetadata(const message::Message& msg, const std::string& key) {
+    const auto& md = msg.metadata();
+    auto it = md.find(key);
+    if (it == md.end()) {
+        return 0.0;
+    }
+    return it->second.visit([&](const auto& v) -> double {
+        using V = std::decay_t<decltype(v)>;
+        if constexpr (std::is_same_v<V, double>) {
+            return v;
+        }
+        else if constexpr (std::is_same_v<V, std::int64_t>) {
+            return static_cast<double>(v);
+        }
+        else {
+            throw eckit::UserError("eos-conversion: metadata \"" + key + "\" must be a number", Here());
+        }
+    });
 }
 
 }  // namespace
@@ -256,7 +281,7 @@ void EosConversion::convertImpl(message::Message& temperature, message::Message&
         throw eckit::SeriousBug(oss.str(), Here());
     }
 
-    const double depth = salinity.metadata().getOpt<double>(depthKey_).value_or(0.0);
+    const double depth = depthFromMetadata(salinity, depthKey_);
     const auto& lf = levelFactors(depth);
 
     const auto ocean = oceanPoints(salinity, n);

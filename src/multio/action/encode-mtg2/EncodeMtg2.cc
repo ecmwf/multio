@@ -44,7 +44,6 @@ const std::unordered_set<std::string>& supportedMars2gribOptions() {
                                                                   "normalizeMars",
                                                                   "normalizeMisc",
                                                                   "fixMarsGrid",
-                                                                  "skipSection3",
                                                                   "allowDefaultTimeIncrement",
                                                                   "allowZeroLengthFsWindow",
                                                                   "allowNonEnumeratedPositiveIntegerTimespanHours",

@@ -35,7 +35,6 @@ namespace {
 //----------------------------------------------------------------------------------------------------------------------
 
 /// Options of the metkit API that make sense for an in-pipeline action.
-/// `skipSection3` is deliberately left out: it is a mars2grib concern and requires ECCODES_ECKIT_GEO.
 const std::unordered_set<std::string>& supportedMars2marsOptions() {
     static const auto supported = std::unordered_set<std::string>{
         "saveErrorStack", "errorStackPath", "printErrorStackToStdErr", "tryFixBadInput_ZeroAccumulation"};

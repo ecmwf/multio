@@ -16,6 +16,8 @@
 #include <sstream>
 #include <type_traits>
 
+#include <unistd.h>
+
 #include "atlas/grid.h"
 #include "atlas/library.h"
 #include "atlas/parallel/mpi/mpi.h"
@@ -87,6 +89,36 @@ EosConversion::EosConversion(const ComponentConfiguration& compConf) :
 }
 
 
+// DEVELOPMENT ONLY: timing and memory summary, to measure the cost of the conversion.
+// Printed at each flush after new pairs were converted (running totals), and once at exit.
+void EosConversion::logSummary(const char* when) const {
+    char host[256] = "?";
+    gethostname(host, sizeof(host) - 1);
+    std::size_t cacheBytes = 0;
+    for (const auto& entry : factors_) {
+        cacheBytes += entry.second.spFactor.size() * sizeof(double);
+    }
+    eckit::Log::info() << "eos-conversion summary (" << when << ") [" << host << ":" << getpid()
+                       << "] grid=" << gridName_ << " points=" << lon_.size()
+                       << " pairs=" << statistics_.actionTiming_.updates()
+                       << " total=" << statistics_.actionTiming_.elapsedTimeSeconds() << "s"
+                       << " coordinates=" << coordinateTiming_.elapsedTimeSeconds() << "s"
+                       << " factors=" << factorTiming_.elapsedTimeSeconds() << "s (" << factors_.size() << " levels, "
+                       << cacheBytes / (1024.0 * 1024.0) << " MiB)"
+                       << " unpaired=" << pending_.size() << std::endl;
+}
+
+
+EosConversion::~EosConversion() {
+    try {
+        logSummary("exit");
+    }
+    catch (...) {
+        // never throw from a destructor
+    }
+}
+
+
 std::optional<std::size_t> EosConversion::pairIndex(const std::string& name, bool& isTemperature) const {
     for (std::size_t i = 0; i < pairs_.size(); ++i) {
         if (pairs_[i].temperature == name) {
@@ -127,6 +159,10 @@ void EosConversion::executeImpl(message::Message msg) {
             os << ". Both fields of each pair must be output, at the same frequency, and reach the same"
                   " server and plan (check the NEMO output, the transport hash-keys and the select action).";
             throw eckit::SeriousBug(os.str(), Here());
+        }
+        if (statistics_.actionTiming_.updates() != pairsAtLastSummary_) {  // DEVELOPMENT ONLY
+            pairsAtLastSummary_ = statistics_.actionTiming_.updates();
+            logSummary("flush");
         }
         executeNext(std::move(msg));
         return;
@@ -188,6 +224,7 @@ void EosConversion::loadCoordinates() {
     if (!lon_.empty()) {
         return;
     }
+    util::ScopedTiming timing{coordinateTiming_};
     atlas::initialize();  // no-op if atlas is already initialised (e.g. by the encode action)
 
     eckit::Log::info() << "eos-conversion: loading coordinates of grid " << gridName_ << std::endl;
@@ -211,6 +248,8 @@ const EosConversion::LevelFactors& EosConversion::levelFactors(double depth) {
     if (it != factors_.end()) {
         return it->second;
     }
+
+    util::ScopedTiming timing{factorTiming_};
 
     // SP = (SA / ups) / (1 + SAAR(p, lon, lat)), as in gsw_sp_from_sa, except in the
     // Baltic Sea where gsw_sp_from_sa returns gsw_sp_from_sa_baltic (affine in SA).

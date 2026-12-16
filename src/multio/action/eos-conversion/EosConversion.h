@@ -49,12 +49,16 @@
 #include <vector>
 
 #include "multio/action/ChainedAction.h"
+#include "multio/util/Timing.h"
 
 namespace multio::action::eos_conversion {
 
 class EosConversion : public ChainedAction {
 public:
     explicit EosConversion(const ComponentConfiguration& compConf);
+
+    // DEVELOPMENT ONLY: logs a one-line timing and memory summary when the action is destroyed
+    ~EosConversion() override;
 
     void executeImpl(message::Message msg) override;
 
@@ -82,6 +86,9 @@ private:
 
     std::vector<bool> oceanPoints(const message::Message& msg, std::size_t size) const;
 
+    // DEVELOPMENT ONLY: one summary line (timings, cache memory) to the multio log
+    void logSummary(const char* when) const;
+
     void loadCoordinates();
     const LevelFactors& levelFactors(double depth);
 
@@ -95,6 +102,11 @@ private:
     std::vector<double> lat_;
 
     std::map<double, LevelFactors> factors_;  // keyed by depth [m]
+
+    // DEVELOPMENT ONLY: timings for the end-of-run summary
+    util::Timing<> coordinateTiming_;
+    util::Timing<> factorTiming_;
+    std::size_t pairsAtLastSummary_{0};
 
     // pairing key -> (message, is temperature)
     std::map<std::string, std::pair<message::Message, bool>> pending_;

@@ -43,14 +43,15 @@ std::string fullGridName(const std::string& grid) {
     return (grid.find('_') == std::string::npos) ? grid + "_T" : grid;
 }
 
-// Depth in metres from metadata. NEMO sends it as a double, but a whole-number depth (e.g. 0.0 at the surface) is
-// written as "0" in the metadata string that is passed between client and server, and comes back as an integer.
-// Both are accepted here, so a plain integer does not make the action fail.
-double depthFromMetadata(const message::Message& msg, const std::string& key) {
+// Numeric metadata value, or nothing if the key is absent. Senders put doubles in the metadata, but a whole-number
+// double (e.g. a depth of 0.0 at the surface, or a missing value of 0.0) is written as "0" in the metadata string that
+// is passed between client and server, and comes back as an integer. Both are accepted here, so a plain integer
+// does not make the action fail (getOpt<double> throws on an integer).
+std::optional<double> numberFromMetadata(const message::Message& msg, const std::string& key) {
     const auto& md = msg.metadata();
     auto it = md.find(key);
     if (it == md.end()) {
-        return 0.0;
+        return std::nullopt;
     }
     return it->second.visit([&](const auto& v) -> double {
         using V = std::decay_t<decltype(v)>;
@@ -321,7 +322,7 @@ void EosConversion::convertImpl(message::Message& temperature, message::Message&
         throw eckit::SeriousBug(oss.str(), Here());
     }
 
-    const double depth = depthFromMetadata(salinity, depthKey_);
+    const double depth = numberFromMetadata(salinity, depthKey_).value_or(0.0);
     const auto& lf = levelFactors(depth);
 
     const auto ocean = oceanPoints(salinity, n);
@@ -329,7 +330,7 @@ void EosConversion::convertImpl(message::Message& temperature, message::Message&
     // Missing values already present in the fields (if any) are skipped too
     auto missing = [](const message::Message& m) -> std::optional<Precision> {
         if (m.metadata().getOpt<bool>("bitmapPresent").value_or(false)) {
-            if (auto mv = m.metadata().getOpt<double>("missingValue")) {
+            if (auto mv = numberFromMetadata(m, "missingValue")) {
                 return static_cast<Precision>(*mv);
             }
         }

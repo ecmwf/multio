@@ -41,6 +41,31 @@ std::string fullGridName(const std::string& grid) {
     return (grid.find('_') == std::string::npos) ? grid + "_T" : grid;
 }
 
+// The source and target EOS must be given explicitly in the plans. Only TEOS-10 -> EOS-80 is implemented.
+void checkEosConversion(const eckit::Configuration& cfg) {
+    for (const std::string key : {"source-eos", "target-eos"}) {
+        if (!cfg.has(key)) {
+            throw eckit::UserError("eos-conversion: \"" + key + "\" is required (teos10 or eos80)", Here());
+        }
+    }
+    const std::string source = cfg.getString("source-eos");
+    const std::string target = cfg.getString("target-eos");
+    for (const std::string& eos : {source, target}) {
+        if (eos != "teos10" && eos != "eos80") {
+            throw eckit::UserError("eos-conversion: unknown EOS \"" + eos + "\" (use teos10 or eos80)", Here());
+        }
+    }
+    if (source == target) {
+        throw eckit::UserError("eos-conversion: source-eos and target-eos are both \"" + source
+                                   + "\": this conversion is useless, remove the action",
+                               Here());
+    }
+    if (source != "teos10" || target != "eos80") {
+        throw eckit::UserError("eos-conversion: only teos10 -> eos80 is supported, got " + source + " -> " + target,
+                               Here());
+    }
+}
+
 // Numeric metadata value, or nothing if the key is absent. Senders put doubles in the metadata, but a whole-number
 // double (e.g. a depth of 0.0 at the surface, or a missing value of 0.0) is written as "0" in the metadata string that
 // is passed between client and server, and comes back as an integer. Both are accepted here, so a plain integer
@@ -76,6 +101,7 @@ EosConversion::EosConversion(const ComponentConfiguration& compConf) :
     applyLandMask_{compConf.parsedConfig().getBool("apply-land-mask", true)} {
 
     const auto& cfg = compConf.parsedConfig();
+    checkEosConversion(cfg);
     if (!cfg.has("pairs")) {
         throw eckit::UserError("eos-conversion: \"pairs\" (list of {temperature, salinity}) is required", Here());
     }

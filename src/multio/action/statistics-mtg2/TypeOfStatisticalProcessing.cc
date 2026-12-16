@@ -22,12 +22,11 @@
 namespace multio::action::statistics_mtg2 {
 
 namespace dm = multio::datamod;
-namespace mm = metkit::mappings;
 
 namespace {
 
 // Operations with a typeOfStatisticalProcessing in GRIB2 code table 4.10. Difference (4) and inverse-difference (8)
-// are in the table but not in metkit::mappings::TypeOfStatisticalProcessing: no param has them as variant.
+// are in the table but not in eccoes::mappings::TypeOfStatisticalProcessing: no param has them as variant.
 bool isInCodeTable(const std::string& opname) {
     return operationTypeOfStatisticalProcessing(opname).has_value() || opname == "difference"
         || opname == "inverse-difference";
@@ -55,7 +54,7 @@ std::optional<TypeOfStatisticalProcessing> operationTypeOfStatisticalProcessing(
 }
 
 std::optional<TypeOfStatisticalProcessing> paramTypeOfStatisticalProcessing(std::int64_t param) {
-    const auto type = mm::typeOfStatisticalProcessing(param);
+    const auto type = eccodes::mappings::typeOfStatisticalProcessing(param);
     if (type == TypeOfStatisticalProcessing::Instant) {
         return std::nullopt;
     }
@@ -84,7 +83,7 @@ void applyParamMapping(message::Metadata& metadata, const std::string& opname, b
 
     const auto paramOld = param.get().id();
     if (const auto type = operationTypeOfStatisticalProcessing(opname)) {
-        if (const auto paramNew = mm::paramVariant(paramOld, *type)) {
+        if (const auto paramNew = eccodes::mappings::paramVariant(paramOld, *type)) {
             dm::dumpEntry(dm::PARAM, dm::PARAM.makeEntry(dm::Param{*paramNew}), metadata);
             return;
         }

@@ -18,10 +18,12 @@ stages:
       tryFixBadInput_ZeroAccumulation: true
       tryFixBadInput_RemoveStepRangeForStrikeProbability: false
       tryFixBadInput_StandardisedAnomalyAsInstant: true
-      tryFixDiscipline192-me-and-4i: true
       saveErrorStack: false
       errorStackPath: "./"
       printErrorStackToStdErr: false
+
+  source-mars-filter:
+    verbosity: 0
 
   mars-to-mars:
     verbosity: 0

@@ -19,7 +19,7 @@
 
 #include "eckit/exception/Exceptions.h"
 
-#include "multio/message/Metadata.h"
+#include "multio/tools/grib-to-mtg2/stages/MarsSelectors.h"
 
 namespace multio::grib_to_mtg2 {
 
@@ -250,31 +250,6 @@ bool rejectUnsupportedStatisticalProcessingAtStepZero(const eckit::LocalConfigur
     return true;
 }
 
-/// @brief True if metkit mars2mars flagged the field as absent from the converted archive (misc.dropField),
-/// e.g. a "since previous post-processing" statistic (10fg, mx2t, mn2t, mxtpr, mntpr) at step 0, which has
-/// no window. Without this check such a field keeps timespan=none and fails in the encoder.
-bool rejectDroppedByMarsToMars(const eckit::LocalConfiguration& misc) {
-    return misc.has("dropField") && misc.getBool("dropField");
-}
-
-std::optional<multio::message::match::MatchReduce> parseSelectors(const eckit::LocalConfiguration& config) {
-    if (!config.has("selectors")) {
-        return std::nullopt;
-    }
-
-    if (!config.isSubConfiguration("selectors")) {
-        throw eckit::BadValue("mars-based-filter option 'selectors' must be a configuration section", Here());
-    }
-
-    return multio::message::match::MatchReduce::construct(config.getSubConfiguration("selectors"));
-}
-
-multio::message::Metadata buildMetadata(const eckit::LocalConfiguration& mars, const eckit::LocalConfiguration& misc) {
-    multio::message::Metadata metadata = multio::message::toMetadata(mars);
-    metadata.updateOverwrite(multio::message::toMetadata(misc));
-    return metadata;
-}
-
 }  // namespace
 
 void validateMarsBasedFilterContext(const eckit::LocalConfiguration& config) {
@@ -288,7 +263,7 @@ void validateMarsBasedFilterContext(const eckit::LocalConfiguration& config) {
     (void)parseApiOption(config, "allowExtendedSetOfOperationsForZeroLengthFsWindow");
     (void)parseApiOption(config, "allowFromStartStatisticsForAnalysis");
     (void)parseApiOption(config, "allowPartialStatisticsWindow", true);
-    (void)parseSelectors(config);
+    (void)parseMarsSelectors(config, "mars-based-filter");
 }
 
 MarsBasedFilterContext parseMarsBasedFilterContext(const eckit::LocalConfiguration& config) {
@@ -307,7 +282,7 @@ MarsBasedFilterContext parseMarsBasedFilterContext(const eckit::LocalConfigurati
         = parseApiOption(config, "allowExtendedSetOfOperationsForZeroLengthFsWindow");
     parsed.allowFromStartStatisticsForAnalysis = parseApiOption(config, "allowFromStartStatisticsForAnalysis");
     parsed.allowPartialStatisticsWindow = parseApiOption(config, "allowPartialStatisticsWindow", true);
-    parsed.selectors = parseSelectors(config);
+    parsed.selectors = parseMarsSelectors(config, "mars-based-filter");
 
     return parsed;
 }
@@ -320,10 +295,6 @@ MarsBasedFilterCode runMarsBasedFilterStage(const eckit::LocalConfiguration& mar
                                             const eckit::LocalConfiguration& misc,
                                             const MarsBasedFilterContext& context) noexcept {
     try {
-        if (rejectDroppedByMarsToMars(misc)) {
-            return MarsBasedFilterCode::Rejected;
-        }
-
         if (rejectFromStartStatisticsForAnalysis(mars, context)) {
             return MarsBasedFilterCode::Rejected;
         }
@@ -340,8 +311,8 @@ MarsBasedFilterCode runMarsBasedFilterStage(const eckit::LocalConfiguration& mar
             return MarsBasedFilterCode::Accepted;
         }
 
-        const multio::message::Metadata metadata = buildMetadata(mars, misc);
-        return context.selectors->matches(metadata) ? MarsBasedFilterCode::Rejected : MarsBasedFilterCode::Accepted;
+        return marsSelectorsMatch(*context.selectors, mars, misc) ? MarsBasedFilterCode::Rejected
+                                                                  : MarsBasedFilterCode::Accepted;
     }
     catch (...) {
         return MarsBasedFilterCode::Rejected;

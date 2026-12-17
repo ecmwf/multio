@@ -156,6 +156,15 @@ std::size_t countMarsBasedFilterRejections(const MarsBasedFilterCounters& counte
     return counters.get(MarsBasedFilterCode::Rejected);
 }
 
+std::size_t countSourceMarsFilterRejections(const SourceMarsFilterCounters& counters) {
+    return counters.get(SourceMarsFilterCode::RejectedNotValidForConversion)
+         + counters.get(SourceMarsFilterCode::RejectedBySelector);
+}
+
+std::size_t countSourceMarsFilterFailures(const SourceMarsFilterCounters& counters) {
+    return counters.get(SourceMarsFilterCode::FailedSourceMarsFilter);
+}
+
 std::string formatCountsList(std::initializer_list<std::size_t> counts) {
     std::ostringstream out;
     out << '[';
@@ -191,7 +200,7 @@ constexpr std::size_t serializedFieldCount() {
     return 7 + OpenFileCounters::size() + ReadMessageCounters::size() + GribBasedFilterCounters::size()
          + GribToMarsCounters::size() + MarsOverridesCounters::size() + MarsToMarsCounters::size()
          + MarsBasedFilterCounters::size() + MarsToGribCounters::size() + PostEncodeValidationCounters::size()
-         + Grib2Fdb5Counters::size() + FileFlushCounters::size();
+         + Grib2Fdb5Counters::size() + FileFlushCounters::size() + SourceMarsFilterCounters::size();
 }
 
 }  // namespace
@@ -212,6 +221,8 @@ const char* toString(ProcessingStage stage) {
             return "MarsOverrides";
         case ProcessingStage::MarsBasedFilter:
             return "MarsBasedFilter";
+        case ProcessingStage::SourceMarsFilter:
+            return "SourceMarsFilter";
         case ProcessingStage::MarsToGrib:
             return "MarsToGrib";
         case ProcessingStage::PostEncodeValidation:
@@ -324,6 +335,20 @@ const char* toString(MarsToMarsCode code) {
     return "UnknownMarsToMarsCode";
 }
 
+const char* toString(SourceMarsFilterCode code) {
+    switch (code) {
+        case SourceMarsFilterCode::Accepted:
+            return "Accepted";
+        case SourceMarsFilterCode::RejectedNotValidForConversion:
+            return "RejectedNotValidForConversion";
+        case SourceMarsFilterCode::RejectedBySelector:
+            return "RejectedBySelector";
+        case SourceMarsFilterCode::FailedSourceMarsFilter:
+            return "FailedSourceMarsFilter";
+    }
+    return "UnknownSourceMarsFilterCode";
+}
+
 const char* toString(MarsBasedFilterCode code) {
     switch (code) {
         case MarsBasedFilterCode::Accepted:
@@ -412,6 +437,10 @@ std::string toJson(const MarsBasedFilterCounters& counters) {
     return countersToJson<MarsBasedFilterCode>(counters);
 }
 
+std::string toJson(const SourceMarsFilterCounters& counters) {
+    return countersToJson<SourceMarsFilterCode>(counters);
+}
+
 std::string toJson(const MarsToGribCounters& counters) {
     return countersToJson<MarsToGribCode>(counters);
 }
@@ -447,6 +476,7 @@ void FileStageOutcomes::add(const FileStageOutcomes& other) {
     postEncodeValidation.add(other.postEncodeValidation);
     grib2Fdb5.add(other.grib2Fdb5);
     fileFlush.add(other.fileFlush);
+    sourceMarsFilter.add(other.sourceMarsFilter);
 }
 
 FileSummary deriveSummary(const FileStageOutcomes& outcomes) {
@@ -455,7 +485,8 @@ FileSummary deriveSummary(const FileStageOutcomes& outcomes) {
         + countGribBasedFilterFailures(outcomes.gribBasedFilter) + countNonSuccess(outcomes.gribToMars)
         + countNonSuccess(outcomes.marsOverrides) + countNonSuccess(outcomes.marsToMars)
         + countNonSuccess(outcomes.marsToGrib) + countNonSuccess(outcomes.postEncodeValidation)
-        + countNonSuccess(outcomes.grib2Fdb5) + countNonSuccess(outcomes.fileFlush) + outcomes.nCloseFailures
+        + countNonSuccess(outcomes.grib2Fdb5) + countNonSuccess(outcomes.fileFlush)
+        + countSourceMarsFilterFailures(outcomes.sourceMarsFilter) + outcomes.nCloseFailures
         + outcomes.nGenericProcessOneMessageFailures + outcomes.nGenericProcessUnitOfWorkFailures;
 
     if (failures > 0) {
@@ -468,7 +499,8 @@ FileSummary deriveSummary(const FileStageOutcomes& outcomes) {
     }
 
     const std::size_t intentionalRejects = countGribBasedFilterRejections(outcomes.gribBasedFilter)
-                                         + countMarsBasedFilterRejections(outcomes.marsBasedFilter);
+                                         + countMarsBasedFilterRejections(outcomes.marsBasedFilter)
+                                         + countSourceMarsFilterRejections(outcomes.sourceMarsFilter);
     const std::size_t converted = countSuccess(outcomes.grib2Fdb5);
 
     if (converted + intentionalRejects != outcomes.nMessages) {
@@ -502,6 +534,7 @@ void accumulate(OutcomeAggregate& aggregate, const FileStageOutcomes& outcomes) 
     aggregate.postEncodeValidation.add(outcomes.postEncodeValidation);
     aggregate.grib2Fdb5.add(outcomes.grib2Fdb5);
     aggregate.fileFlush.add(outcomes.fileFlush);
+    aggregate.sourceMarsFilter.add(outcomes.sourceMarsFilter);
 }
 
 std::string formatOutcomeLine(const FileStageOutcomes& outcomes) {
@@ -510,14 +543,16 @@ std::string formatOutcomeLine(const FileStageOutcomes& outcomes) {
         << ", nMessages=" << outcomes.nMessages << ", nWorkUnits=" << countTotal(outcomes.openFile)
         << ", nSuccess=" << countSuccess(outcomes.grib2Fdb5) << ", nRejected="
         << formatCountsList({countGribBasedFilterRejections(outcomes.gribBasedFilter),
-                             countMarsBasedFilterRejections(outcomes.marsBasedFilter)})
+                             countMarsBasedFilterRejections(outcomes.marsBasedFilter),
+                             countSourceMarsFilterRejections(outcomes.sourceMarsFilter)})
         << ", nFail="
         << formatCountsList({countNonSuccess(outcomes.openFile), countNonSuccess(outcomes.readMessage),
                              countGribBasedFilterFailures(outcomes.gribBasedFilter),
                              countNonSuccess(outcomes.gribToMars), countNonSuccess(outcomes.marsOverrides),
                              countNonSuccess(outcomes.marsToMars), 0, countNonSuccess(outcomes.marsToGrib),
                              countNonSuccess(outcomes.postEncodeValidation), countNonSuccess(outcomes.grib2Fdb5),
-                             countNonSuccess(outcomes.fileFlush)})
+                             countNonSuccess(outcomes.fileFlush),
+                             countSourceMarsFilterFailures(outcomes.sourceMarsFilter)})
         << '\n';
     return out.str();
 }
@@ -540,7 +575,8 @@ std::string formatAggregateLine(const OutcomeAggregate& aggregate) {
         << formatCounters<MarsToGribCode>("MarsToGrib", aggregate.marsToGrib) << ' '
         << formatCounters<PostEncodeValidationCode>("PostEncodeValidation", aggregate.postEncodeValidation) << ' '
         << formatCounters<Grib2Fdb5Code>("Grib2Fdb5", aggregate.grib2Fdb5) << ' '
-        << formatCounters<FileFlushCode>("FileFlush", aggregate.fileFlush);
+        << formatCounters<FileFlushCode>("FileFlush", aggregate.fileFlush) << ' '
+        << formatCounters<SourceMarsFilterCode>("SourceMarsFilter", aggregate.sourceMarsFilter);
     return out.str();
 }
 
@@ -565,7 +601,8 @@ std::string toJson(const FileStageOutcomes& outcomes) {
         << "  \"marsToGrib\": " << toJson(outcomes.marsToGrib) << ",\n"
         << "  \"postEncodeValidation\": " << toJson(outcomes.postEncodeValidation) << ",\n"
         << "  \"grib2Fdb5\": " << toJson(outcomes.grib2Fdb5) << ",\n"
-        << "  \"fileFlush\": " << toJson(outcomes.fileFlush) << "\n"
+        << "  \"fileFlush\": " << toJson(outcomes.fileFlush) << ",\n"
+        << "  \"sourceMarsFilter\": " << toJson(outcomes.sourceMarsFilter) << "\n"
         << '}';
     return out.str();
 }
@@ -604,7 +641,8 @@ std::string toJson(const OutcomeAggregate& aggregate) {
         << "  \"marsToGrib\": " << toJson(aggregate.marsToGrib) << ",\n"
         << "  \"postEncodeValidation\": " << toJson(aggregate.postEncodeValidation) << ",\n"
         << "  \"grib2Fdb5\": " << toJson(aggregate.grib2Fdb5) << ",\n"
-        << "  \"fileFlush\": " << toJson(aggregate.fileFlush) << "\n"
+        << "  \"fileFlush\": " << toJson(aggregate.fileFlush) << ",\n"
+        << "  \"sourceMarsFilter\": " << toJson(aggregate.sourceMarsFilter) << "\n"
         << '}';
     return out.str();
 }
@@ -626,6 +664,7 @@ std::string serializeFileStageOutcomes(const std::vector<FileStageOutcomes>& out
         appendCounts(out, outcome.postEncodeValidation);
         appendCounts(out, outcome.grib2Fdb5);
         appendCounts(out, outcome.fileFlush);
+        appendCounts(out, outcome.sourceMarsFilter);
         out << '\n';
     }
     return out.str();
@@ -666,6 +705,7 @@ std::vector<FileStageOutcomes> deserializeFileStageOutcomes(const std::string& p
         parseCounts(fields, pos, outcome.postEncodeValidation);
         parseCounts(fields, pos, outcome.grib2Fdb5);
         parseCounts(fields, pos, outcome.fileFlush);
+        parseCounts(fields, pos, outcome.sourceMarsFilter);
 
         outcomes.push_back(std::move(outcome));
     }

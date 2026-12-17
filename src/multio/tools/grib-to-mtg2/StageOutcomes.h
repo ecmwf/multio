@@ -45,6 +45,9 @@ enum class ProcessingStage : std::uint8_t
     PostEncodeValidation,
     Grib2Fdb5,
     FileFlush,
+    // Runs between GribToMars and MarsToMars. It is listed last so that the values of the stages above, and the
+    // diagnostic codes derived from them, do not change.
+    SourceMarsFilter,
 };
 
 /// @brief Final per-file summary derived from stage counters.
@@ -112,6 +115,15 @@ enum class MarsOverridesCode : std::uint8_t
     Valid = 0,
     OptionOverridesFailed,
     UnknownFailure,
+};
+
+/// @brief Message-level outcome codes for the `SourceMarsFilter` stage.
+enum class SourceMarsFilterCode : std::uint8_t
+{
+    Accepted = 0,
+    RejectedNotValidForConversion,
+    RejectedBySelector,
+    FailedSourceMarsFilter,
 };
 
 /// @brief Message-level outcome codes for the `MarsBasedFilter` stage.
@@ -193,6 +205,9 @@ struct MarsOverridesCounters : StageCounters<MarsOverridesCode, 3> {};
 struct MarsToMarsCounters : StageCounters<MarsToMarsCode, 8> {};
 /// @brief Counter set for the `MarsBasedFilter` stage.
 struct MarsBasedFilterCounters : StageCounters<MarsBasedFilterCode, 3> {};
+/// @brief Counter set for the `SourceMarsFilter` stage.
+struct SourceMarsFilterCounters : StageCounters<SourceMarsFilterCode, 4> {};
+
 /// @brief Counter set for the `MarsToGrib` stage.
 struct MarsToGribCounters : StageCounters<MarsToGribCode, 5> {};
 /// @brief Counter set for the `PostEncodeValidation` stage.
@@ -223,6 +238,7 @@ struct FileStageOutcomes {
     PostEncodeValidationCounters postEncodeValidation;
     Grib2Fdb5Counters grib2Fdb5;
     FileFlushCounters fileFlush;
+    SourceMarsFilterCounters sourceMarsFilter;
 
     void add(const FileStageOutcomes& other);
 };
@@ -248,6 +264,7 @@ struct OutcomeAggregate {
     PostEncodeValidationCounters postEncodeValidation;
     Grib2Fdb5Counters grib2Fdb5;
     FileFlushCounters fileFlush;
+    SourceMarsFilterCounters sourceMarsFilter;
 };
 
 /// @name String rendering helpers
@@ -265,6 +282,7 @@ const char* toString(MarsToGribCode);
 const char* toString(PostEncodeValidationCode);
 const char* toString(Grib2Fdb5Code);
 const char* toString(FileFlushCode);
+const char* toString(SourceMarsFilterCode);
 /// @}
 
 /// @name JSON rendering helpers
@@ -280,6 +298,7 @@ std::string toJson(const MarsToGribCounters&);
 std::string toJson(const PostEncodeValidationCounters&);
 std::string toJson(const Grib2Fdb5Counters&);
 std::string toJson(const FileFlushCounters&);
+std::string toJson(const SourceMarsFilterCounters&);
 std::string toJson(const FileStageOutcomes&);
 std::string toJson(const std::vector<FileStageOutcomes>&);
 std::string toJson(const OutcomeAggregate&);

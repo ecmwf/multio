@@ -31,7 +31,8 @@
 ///    must be known on this server, as for the "mask" action. Land points and points
 ///    equal to the message's missing value (if "bitmapPresent") are left unchanged.
 ///
-/// The pairs are given by paramId.
+/// The pairs are given by paramId. The two fields of a pair are matched on the
+/// "match-keys" (default: level, step).
 ///
 /// Example:
 ///   - type: eos-conversion

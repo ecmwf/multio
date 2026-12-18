@@ -33,8 +33,8 @@ namespace multio::action::eos_conversion {
 
 namespace {
 
-const std::vector<std::string> defaultMatchKeys{"level",       "step",        "startDate",
-                                                "startTime",   "currentDate", "currentTime"};
+// Within one plan, the two fields of a pair are at the same level and output step
+const std::vector<std::string> defaultMatchKeys{"level", "step"};
 
 std::string fullGridName(const std::string& grid) {
     // eORCA1 -> eORCA1_T ; an explicit subtype (eORCA1_T) is kept as is

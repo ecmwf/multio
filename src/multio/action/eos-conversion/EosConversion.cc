@@ -25,6 +25,7 @@
 #include "eckit/log/Log.h"
 
 #include "multio/domain/Mask.h"
+#include "multio/message/Parametrization.h"
 #include "multio/util/PrecisionTag.h"
 
 #include "gswteos-10.h"
@@ -67,7 +68,7 @@ void checkEosConversion(const eckit::Configuration& cfg) {
 }
 
 // Numeric metadata value, or nothing if the key is absent. Senders put doubles in the metadata, but a whole-number
-// double (e.g. a depth of 0.0 at the surface, or a missing value of 0.0) is written as "0" in the metadata string that
+// double (e.g. a missing value of 0.0) is written as "0" in the metadata string that
 // is passed between client and server, and comes back as an integer. Both are accepted here, so a plain integer
 // does not make the action fail (getOpt<double> throws on an integer).
 std::optional<double> numberFromMetadata(const message::Message& msg, const std::string& key) {
@@ -97,7 +98,7 @@ EosConversion::EosConversion(const ComponentConfiguration& compConf) :
     ChainedAction(compConf),
     gridName_{fullGridName(compConf.parsedConfig().getString("grid"))},
     matchKeys_{compConf.parsedConfig().getStringVector("match-keys", defaultMatchKeys)},
-    depthKey_{compConf.parsedConfig().getString("depth-key", "misc-depth")},
+    depthKeyPrefix_{compConf.parsedConfig().getString("depth-key-prefix", "nemo-depth-")},
     applyLandMask_{compConf.parsedConfig().getBool("apply-land-mask", true)} {
 
     const auto& cfg = compConf.parsedConfig();
@@ -237,6 +238,41 @@ void EosConversion::loadCoordinates() {
 }
 
 
+// Nominal depth [m] of the field's level. The depths of each type of level are sent once by the model as global
+// parametrization (as doubles in a payload, so they are exact); the field's typeOfLevel selects the array and its
+// level (counted from 1) the depth.
+double EosConversion::depth(const message::Message& msg) const {
+    const auto& md = msg.metadata();
+    const auto typeOfLevel = md.getOpt<std::string>("typeOfLevel");
+    if (!typeOfLevel) {
+        throw eckit::SeriousBug("eos-conversion: field \"" + msg.name() + "\" has no typeOfLevel", Here());
+    }
+    if (*typeOfLevel == "oceanSurface") {
+        return 0.0;
+    }
+
+    const std::string key = depthKeyPrefix_ + *typeOfLevel;
+    const auto& global = message::Parametrization::instance().get();
+    auto it = global.find(key);
+    if (it == global.end()) {
+        throw eckit::SeriousBug("eos-conversion: no depths for typeOfLevel \"" + *typeOfLevel + "\" of field \""
+                                    + msg.name() + "\": parametrization \"" + key
+                                    + "\" is missing (sent by the model at start, check the plans route it to the servers)",
+                                Here());
+    }
+    const auto& depths = it->second.get<std::vector<double>>();
+
+    const auto level = md.get<std::int64_t>("level");
+    if (level < 1 || static_cast<std::size_t>(level) > depths.size()) {
+        std::ostringstream oss;
+        oss << "eos-conversion: level " << level << " of field \"" << msg.name() << "\" is outside the "
+            << depths.size() << " depths of " << key;
+        throw eckit::SeriousBug(oss.str(), Here());
+    }
+    return depths[level - 1];
+}
+
+
 const EosConversion::LevelFactors& EosConversion::levelFactors(double depth) {
     auto it = factors_.find(depth);
     if (it != factors_.end()) {
@@ -313,8 +349,7 @@ void EosConversion::convertImpl(message::Message& temperature, message::Message&
         throw eckit::SeriousBug(oss.str(), Here());
     }
 
-    const double depth = numberFromMetadata(salinity, depthKey_).value_or(0.0);
-    const auto& lf = levelFactors(depth);
+    const auto& lf = levelFactors(depth(salinity));
 
     const auto ocean = oceanPoints(salinity, n);
 
@@ -357,7 +392,7 @@ void EosConversion::print(std::ostream& os) const {
     for (const auto& p : pairs_) {
         os << " (" << p.temperature << "," << p.salinity << ")";
     }
-    os << " ], depth-key=" << depthKey_ << ")";
+    os << " ], depth-key-prefix=" << depthKeyPrefix_ << ")";
 }
 
 

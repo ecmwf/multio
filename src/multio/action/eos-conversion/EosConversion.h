@@ -25,8 +25,12 @@
 /// Requirements on the input messages:
 ///  - global fields on a native ORCA grid (i.e. after "aggregate"); lon/lat are taken
 ///    from the atlas-orca grid "<grid>_T";
-///  - 3D fields carry the depth of the level in metres in metadata ("depth-key",
-///    default "misc-depth"); fields without that key (e.g. sst/sss) are at p = 0;
+///  - the pressure comes from a nominal depth per level, chosen by the field's
+///    "typeOfLevel": "oceanSurface" is at p = 0; for any other type T, the depths [m]
+///    of all levels must be in the global parametrization under "<depth-key-prefix>T"
+///    (default prefix "nemo-depth-"; NEMO sends nemo-depth-oceanModelLayer (T points)
+///    and nemo-depth-oceanModel (W points) once at start), and "level" (from 1) picks
+///    the depth;
 ///  - with "apply-land-mask" (default), the domain land mask (category ocean-mask)
 ///    must be known on this server, as for the "mask" action. Land points and points
 ///    equal to the message's missing value (if "bitmapPresent") are left unchanged.
@@ -89,11 +93,12 @@ private:
 
     void loadCoordinates();
     const LevelFactors& levelFactors(double depth);
+    double depth(const message::Message& msg) const;
 
     std::string gridName_;
     std::vector<FieldPair> pairs_;
     std::vector<std::string> matchKeys_;
-    std::string depthKey_;
+    std::string depthKeyPrefix_;
     bool applyLandMask_;
 
     std::vector<double> lon_;

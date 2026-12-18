@@ -103,10 +103,11 @@ EosConversion::EosConversion(const ComponentConfiguration& compConf) :
     const auto& cfg = compConf.parsedConfig();
     checkEosConversion(cfg);
     if (!cfg.has("pairs")) {
-        throw eckit::UserError("eos-conversion: \"pairs\" (list of {temperature, salinity}) is required", Here());
+        throw eckit::UserError("eos-conversion: \"pairs\" (list of {temperature, salinity} paramIds) is required",
+                               Here());
     }
     for (const auto& p : cfg.getSubConfigurations("pairs")) {
-        pairs_.push_back(FieldPair{p.getString("temperature"), p.getString("salinity")});
+        pairs_.push_back(FieldPair{p.getLong("temperature"), p.getLong("salinity")});
     }
     if (pairs_.empty()) {
         throw eckit::UserError("eos-conversion: \"pairs\" must not be empty", Here());
@@ -114,13 +115,13 @@ EosConversion::EosConversion(const ComponentConfiguration& compConf) :
 }
 
 
-std::optional<std::size_t> EosConversion::pairIndex(const std::string& name, bool& isTemperature) const {
+std::optional<std::size_t> EosConversion::pairIndex(std::int64_t paramId, bool& isTemperature) const {
     for (std::size_t i = 0; i < pairs_.size(); ++i) {
-        if (pairs_[i].temperature == name) {
+        if (pairs_[i].temperature == paramId) {
             isTemperature = true;
             return i;
         }
-        if (pairs_[i].salinity == name) {
+        if (pairs_[i].salinity == paramId) {
             isTemperature = false;
             return i;
         }
@@ -164,8 +165,9 @@ void EosConversion::executeImpl(message::Message msg) {
         return;
     }
 
+    const auto paramId = msg.metadata().getOpt<std::int64_t>("paramId");
     bool isTemperature = false;
-    auto pair = pairIndex(msg.name(), isTemperature);
+    auto pair = paramId ? pairIndex(*paramId, isTemperature) : std::nullopt;
     if (!pair) {
         executeNext(std::move(msg));
         return;
@@ -179,7 +181,9 @@ void EosConversion::executeImpl(message::Message msg) {
     }
 
     if (it->second.second == isTemperature) {
-        throw eckit::SeriousBug("eos-conversion: received field \"" + msg.name() + "\" twice for " + key, Here());
+        throw eckit::SeriousBug("eos-conversion: received field \"" + msg.name() + "\" (paramId "
+                                    + std::to_string(*paramId) + ") twice for " + key,
+                                Here());
     }
 
     message::Message other = std::move(it->second.first);

@@ -31,14 +31,18 @@
 ///    must be known on this server, as for the "mask" action. Land points and points
 ///    equal to the message's missing value (if "bitmapPresent") are left unchanged.
 ///
+/// The pairs are given by paramId.
+///
 /// Example:
 ///   - type: eos-conversion
 ///     grid: eORCA1
+///     source-eos: teos10
+///     target-eos: eos80
 ///     pairs:
-///       - temperature: toce
-///         salinity: soce
-///       - temperature: sst
-///         salinity: sss
+///       - temperature: 262501   # 3D sea water temperature (NEMO toce)
+///         salinity: 262500      # 3D sea water salinity (NEMO soce)
+///       - temperature: 262101   # sea surface temperature (NEMO sst)
+///         salinity: 262100      # sea surface salinity (NEMO sss)
 
 #pragma once
 
@@ -60,8 +64,8 @@ public:
 
 private:
     struct FieldPair {
-        std::string temperature;
-        std::string salinity;
+        std::int64_t temperature;  // paramId
+        std::int64_t salinity;     // paramId
     };
 
     // Per-level data that does not change in time (depth is nominal per level)
@@ -72,7 +76,7 @@ private:
 
     void print(std::ostream& os) const override;
 
-    std::optional<std::size_t> pairIndex(const std::string& name, bool& isTemperature) const;
+    std::optional<std::size_t> pairIndex(std::int64_t paramId, bool& isTemperature) const;
     std::string pairingKey(std::size_t pair, const message::Message& msg) const;
 
     void convert(message::Message& temperature, message::Message& salinity);

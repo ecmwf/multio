@@ -53,7 +53,9 @@ void Transport::executeImpl(Message msg) {
     util::ScopedTiming timing{statistics_.actionTiming_};
 
     auto md = msg.metadata();
-    if (md.get<bool>("toAllServers")) {
+    // Parametrization is global data (e.g. depths of the model levels): every server needs it. Such messages carry
+    // no routing keys, because all their metadata is copied into the global parametrization.
+    if (msg.tag() == Message::Tag::Parametrization || md.get<bool>("toAllServers")) {
         for (auto& server : serverPeers_) {
             auto md = msg.metadata();
             Message trMsg{Message::Header{msg.tag(), client_, *server, std::move(md)}, msg.payload()};

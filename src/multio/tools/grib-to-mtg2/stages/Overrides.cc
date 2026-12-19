@@ -52,6 +52,13 @@ void applyPackingPolicyOverride(eckit::LocalConfiguration& mars, const Overrides
 
     if (mars.has("packing")) {
 
+        // ecPoint weather types (type=gwt) hold codes that are read digit by digit: they must stay in IEEE
+        // floating point whatever the packing policy, since any other packing rounds them.
+        if (mars.has("type") && mars.getString("type") == "gwt") {
+            mars.set("packing", "ieee");
+            return;
+        }
+
         const auto& packingMap = context.packingPolicy == PackingPolicy::Simple ? simplePackingMap : ccsdsPackingMap;
 
         const auto packing = mars.getString("packing");

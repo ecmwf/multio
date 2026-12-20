@@ -179,8 +179,7 @@ struct Entry {
         std::enable_if_t<(!std::is_same_v<std::decay_t<V>, UnsetType> && !std::is_same_v<std::decay_t<V>, RefType>
                           && !std::is_same_v<std::decay_t<V>, ValueType> && !std::is_same_v<std::decay_t<V>, Container>
                           && !std::is_same_v<std::decay_t<V>, This> && CanParse_v<ValueType, V>),
-                         bool>
-        = true>
+                         bool> = true>
     void set(V&& v) {
         value = TypeParser<ValueType>::parse(std::forward<V>(v));
     }
@@ -189,8 +188,7 @@ struct Entry {
     template <typename V,
               std::enable_if_t<(std::is_same_v<std::decay_t<V>, UnsetType> || std::is_same_v<std::decay_t<V>, RefType>
                                 || std::is_same_v<std::decay_t<V>, Container>),
-                               bool>
-              = true>
+                               bool> = true>
     void set(V&& v) {
         value = std::forward<V>(v);
     }

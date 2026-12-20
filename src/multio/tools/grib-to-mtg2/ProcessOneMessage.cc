@@ -50,6 +50,16 @@ void processOneMessage(const metkit::codes::CodesHandle& inputHandle, const Glob
             return;
         }
 
+        const auto sourceMarsFilterOutcome
+            = runSourceMarsFilterStage(gribToMarsResult.mars, gribToMarsResult.misc, context.sourceMarsFilter);
+        outcomes.sourceMarsFilter.bump(sourceMarsFilterOutcome);
+        if (sourceMarsFilterOutcome != SourceMarsFilterCode::Accepted) {
+            if (context.sourceMarsFilter.enableDebugSink) {
+                writer.debugStageInput(ProcessingStage::SourceMarsFilter, sourceMarsFilterOutcome, inputHandle);
+            }
+            return;
+        }
+
         const auto marsToMarsResult
             = runMarsToMarsStage(gribToMarsResult.mars, gribToMarsResult.misc, context.marsToMars);
         outcomes.marsToMars.bump(marsToMarsResult.outcome);

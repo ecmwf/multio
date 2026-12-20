@@ -113,10 +113,24 @@ stages:
       tryFixBadInput_ZeroAccumulation: true
       tryFixBadInput_RemoveStepRangeForStrikeProbability: false
       tryFixBadInput_StandardisedAnomalyAsInstant: true
-      tryFixDiscipline192-me-and-4i: true
       saveErrorStack: false
       errorStackPath: "./errors"
       printErrorStackToStdErr: false
+
+  # Filter on the MARS keys of the source message (the pre-MTG2 keys produced by grib-to-mars), before
+  # mars-to-mars. A field that has no counterpart after the conversion (e.g. a statistic over a time window at
+  # step 0, such as mx2t6 or 10fg) is always rejected here: metkit decides that, and it is not an option.
+  source-mars-filter:
+    verbosity: 0
+    enable-debug-sink: true
+
+    # Optional. A selector match rejects the message, as in mars-based-filter, but the keys are the source keys
+    # (e.g. the GRIB1 param ids). Supported combinators include match, ignore, any, all, and not.
+    # selectors:
+    #   enforce-same-key-types: true
+    #   match:
+    #     - param: [152]
+    #       levtype: [pl]
 
   mars-to-mars:
     verbosity: 0
@@ -148,6 +162,7 @@ stages:
     # Remove or leave empty to preserve the input expver.
     expver: "2250"
 
+  # Filter on the converted (MTG2) MARS keys, after mars-to-mars and the overrides.
   mars-based-filter:
     verbosity: 0
     enable-debug-sink: true

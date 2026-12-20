@@ -6,6 +6,18 @@ compiler-inputs = ["cxx-compiler"]
 allow-stale-deps = true
 ci-pre-commit = false
 
+[[deps]]
+repo = "ecmwf/ecbuild"
+package = "ecbuild"
+ref = "develop"
+compiler-inputs = []
+
+[[deps]]
+repo = "ecmwf/eckit"
+package = "eckit"
+ref = "develop"
+compiler-inputs = ["cxx-compiler"]
+
 # eckit-geo, as metkit, fdb, and mir take eccodes.
 [[deps]]
 repo = "ecmwf/eccodes"

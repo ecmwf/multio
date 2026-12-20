@@ -50,8 +50,7 @@ typename std::decay_t<Arg>::Base&& tryToVariantBase(Arg&& arg) noexcept {
 // Use SFINAE instead `if constexpr` to avoid compiler warning of missing return type
 template <typename Arg, std::enable_if_t<(HasVariantBaseType_v<std::decay_t<Arg>> && std::is_lvalue_reference_v<Arg>
                                           && std::is_const_v<std::remove_reference_t<Arg>>),
-                                         bool>
-                        = true>
+                                         bool> = true>
 decltype(auto) tryToVariantBase(Arg&& arg) noexcept {
     using Base = typename std::decay_t<Arg>::Base;
     return static_cast<Base const&>(arg);
@@ -60,8 +59,7 @@ decltype(auto) tryToVariantBase(Arg&& arg) noexcept {
 // Use SFINAE instead `if constexpr` to avoid compiler warning of missing return type
 template <typename Arg, std::enable_if_t<(HasVariantBaseType_v<std::decay_t<Arg>> && std::is_lvalue_reference_v<Arg>
                                           && !std::is_const_v<std::remove_reference_t<Arg>>),
-                                         bool>
-                        = true>
+                                         bool> = true>
 decltype(auto) tryToVariantBase(Arg&& arg) noexcept {
     using Base = typename std::decay_t<Arg>::Base;
     return static_cast<Base&>(arg);

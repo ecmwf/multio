@@ -31,7 +31,6 @@ namespace multio::grib_to_mtg2 {
 struct GribToMarsContext {
     std::int64_t verbosity = 0;
     bool enableDebugSink = false;
-    bool tryFixDiscipline192MeAnd4i = false;
     std::optional<eckit::LocalConfiguration> apiOptions;
 };
 

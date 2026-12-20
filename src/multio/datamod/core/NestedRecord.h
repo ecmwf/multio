@@ -38,19 +38,17 @@ namespace multio::datamod {
 template <typename RecordType, typename Container = void>
 struct RecordMapper {
     // Parse record from other record or implemented container
-    template <
-        typename OtherRec,
-        std::enable_if_t<IsRecord_v<std::decay_t<OtherRec>> || EntryParserIsSpecialized_v<std::decay_t<OtherRec>>, bool>
-        = true>
+    template <typename OtherRec,
+              std::enable_if_t<IsRecord_v<std::decay_t<OtherRec>> || EntryParserIsSpecialized_v<std::decay_t<OtherRec>>,
+                               bool> = true>
     static RecordType parse(OtherRec&& rec) {
         return readRecordByValue<RecordType>(std::forward<OtherRec>(rec));
     }
 
     // Dump to other record
-    template <
-        typename Val,
-        std::enable_if_t<EntryDumperIsSpecialized_v<Container> && std::is_same_v<std::decay_t<Val>, RecordType>, bool>
-        = true>
+    template <typename Val,
+              std::enable_if_t<EntryDumperIsSpecialized_v<Container> && std::is_same_v<std::decay_t<Val>, RecordType>,
+                               bool> = true>
     static Container dump(Val&& v) {
         return dumpRecord<Container>(std::forward<Val>(v));
     }

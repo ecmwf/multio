@@ -88,6 +88,7 @@ void validateGlobalContext(const eckit::LocalConfiguration& config) {
     validateReaderContext(reader);
     validateGribBasedFilterContext(getOptionalStageConfiguration(stages, "grib-based-filter"));
     validateGribToMarsContext(getOptionalStageConfiguration(stages, "grib-to-mars"));
+    validateSourceMarsFilterContext(getOptionalStageConfiguration(stages, "source-mars-filter"));
     validateMarsToMarsContext(getOptionalStageConfiguration(stages, "mars-to-mars"));
     validateOverridesContext(getOptionalStageConfiguration(stages, "overrides"));
     validateMarsBasedFilterContext(getOptionalStageConfiguration(stages, "mars-based-filter"));
@@ -105,6 +106,8 @@ GlobalContext parseGlobalContext(const eckit::LocalConfiguration& config) {
     context.reader = parseReaderContext(reader);
     context.gribBasedFilter = parseGribBasedFilterContext(getOptionalStageConfiguration(stages, "grib-based-filter"));
     context.gribToMars = parseGribToMarsContext(getOptionalStageConfiguration(stages, "grib-to-mars"));
+    context.sourceMarsFilter
+        = parseSourceMarsFilterContext(getOptionalStageConfiguration(stages, "source-mars-filter"));
     context.marsToMars = parseMarsToMarsContext(getOptionalStageConfiguration(stages, "mars-to-mars"));
     context.overrides = parseOverridesContext(getOptionalStageConfiguration(stages, "overrides"));
     context.marsBasedFilter = parseMarsBasedFilterContext(getOptionalStageConfiguration(stages, "mars-based-filter"));
@@ -123,6 +126,7 @@ void freeGlobalContext(GlobalContext& context) noexcept {
     freeMarsBasedFilterContext(context.marsBasedFilter);
     freeOverridesContext(context.overrides);
     freeMarsToMarsContext(context.marsToMars);
+    freeSourceMarsFilterContext(context.sourceMarsFilter);
     freeGribToMarsContext(context.gribToMars);
     freeGribBasedFilterContext(context.gribBasedFilter);
 }

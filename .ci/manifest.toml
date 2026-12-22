@@ -17,6 +17,16 @@ repo = "ecmwf/eckit"
 package = "eckit"
 ref = "develop"
 compiler-inputs = ["cxx-compiler"]
+unless = { cxx-compiler = ["icpc-2021.4.0-cy49r2", "icpc-2023.2.0-cy50r2"] }
+
+# The CY49r2/CY50r2 production lanes build the MPI variants, as the IFS does.
+[[deps]]
+repo = "ecmwf/eckit"
+package = "eckit"
+ref = "develop"
+compiler-inputs = ["cxx-compiler"]
+options = "mpi"
+when = { cxx-compiler = ["icpc-2021.4.0-cy49r2", "icpc-2023.2.0-cy50r2"] }
 
 # eckit-geo, as metkit, fdb, and mir take eccodes.
 [[deps]]
@@ -49,6 +59,16 @@ repo = "ecmwf/atlas"
 package = "atlas"
 ref = "develop"
 compiler-inputs = ["cxx-compiler"]
+unless = { cxx-compiler = ["icpc-2021.4.0-cy49r2", "icpc-2023.2.0-cy50r2"] }
+
+# The CY49r2/CY50r2 production lanes build the MPI variants, as the IFS does.
+[[deps]]
+repo = "ecmwf/atlas"
+package = "atlas"
+ref = "develop"
+compiler-inputs = ["cxx-compiler"]
+options = "mpi"
+when = { cxx-compiler = ["icpc-2021.4.0-cy49r2", "icpc-2023.2.0-cy50r2"] }
 
 # Not linked: an atlas plugin for the ORCA grids, loaded at run time.
 [[deps]]
@@ -56,6 +76,16 @@ repo = "ecmwf/atlas-orca"
 package = "atlas-orca"
 ref = "develop"
 compiler-inputs = ["cxx-compiler"]
+unless = { cxx-compiler = ["icpc-2021.4.0-cy49r2", "icpc-2023.2.0-cy50r2"] }
+
+# The CY49r2/CY50r2 production lanes build the MPI variants, as the IFS does.
+[[deps]]
+repo = "ecmwf/atlas-orca"
+package = "atlas-orca"
+ref = "develop"
+compiler-inputs = ["cxx-compiler"]
+options = "mpi"
+when = { cxx-compiler = ["icpc-2021.4.0-cy49r2", "icpc-2023.2.0-cy50r2"] }
 
 [[deps]]
 repo = "ecmwf/fckit"
@@ -63,6 +93,15 @@ package = "fckit"
 ref = "develop"
 compiler-inputs = ["cxx-compiler"]
 when = { fortran-compiler = ["gfortran-13"] }
+
+# The CY49r2/CY50r2 production lanes build the MPI variants, as the IFS does.
+[[deps]]
+repo = "ecmwf/fckit"
+package = "fckit"
+ref = "develop"
+compiler-inputs = ["cxx-compiler"]
+options = "mpi"
+when = { fortran-compiler = ["ifort-2021.4.0-cy49r2", "ifort-2023.2.0-cy50r2"] }
 
 [packages.pymultio]
 compiler-inputs = ["cxx-compiler"]
@@ -92,6 +131,44 @@ c-compiler = "gcc-13"
 fortran-compiler = "gfortran-13"
 container = "eccr.ecmwf.int/public-ci-images/ubuntu24.04-gcc13-gfortran13:latest"
 platform = "ubuntu-24.04"
+
+# The IFS production environments on Atos.
+[matrix.build-hpc]
+packages = ["multio"]
+execution = "hpc-atos"
+container-credentials = "ECCR_PULL_ATOS_CITESTER"
+triggers = ["upstream-change", "rebuild-request"]
+
+[matrix.build-hpc.defaults]
+job-script = "./.ci/runner/build.sh.j2"
+build-type = "RelWithDebInfo"
+runs-on = "hpc"
+container = "eccr.ecmwf.int/private-ci-images-atos-citester/ubuntu24.04-hpc-runner:latest"
+site = "hpc-batch"
+platform = "hpc-atos-intel"
+time = "01:30:00"
+
+# CY49r2 (ERA6) production environment
+# See: https://github.com/ecmwf-ifs/ifs-bundle/blob/CY49R2/arch/ecmwf/hpc2020/intel/2021.4.0/hpcx-openmpi/2.9.0/env.sh
+[[matrix.build-hpc.include]]
+cxx-compiler = "icpc-2021.4.0-cy49r2"
+fortran-compiler = "ifort-2021.4.0-cy49r2"
+platform = "hpc-atos-intel"
+modules = ["load prgenv/intel", "unload intel", "load intel/2021.4.0", "load hpcx-openmpi/2.9.0", "load intel-mkl/19.0.5", "load python3/3.11.8-01", "load fftw/3.3.9", "load netcdf4/4.9.2", "load hdf5/1.14.3", "load eigen/3.3.7", "load cmake/3.25.2", "load ninja/1.10.0", "load fcm/2019.05.0", "load aec/1.1.4", "load proj/9.3.1"]
+c-compiler-binary = "icc"
+cxx-compiler-binary = "icpc"
+fortran-compiler-binary = "ifort"
+
+# CY50r2 production environment
+# See: https://github.com/ecmwf-ifs/ifs-bundle/blob/CY50R2/arch/ecmwf/hpc2020/intel/2023.2.0/hpcx-openmpi/2.9.0/env.sh
+[[matrix.build-hpc.include]]
+cxx-compiler = "icpc-2023.2.0-cy50r2"
+fortran-compiler = "ifort-2023.2.0-cy50r2"
+platform = "hpc-atos-intel"
+modules = ["load prgenv/intel", "unload intel", "load intel/2023.2.0", "load hpcx-openmpi/2.9.0", "load intel-mkl/19.0.5", "load python3/3.11.8-01", "load fftw/3.3.10", "load netcdf4/4.9.2", "load hdf5/1.14.3", "load eigen/3.4.0", "load qhull/8.1-alpha1", "load cmake/3.28.3", "load ninja/1.10.0", "load fcm/2019.05.0", "load aec/1.1.4", "load proj/9.3.1"]
+c-compiler-binary = "icc"
+cxx-compiler-binary = "icpc"
+fortran-compiler-binary = "ifort"
 
 [matrix.python]
 packages = ["pymultio"]

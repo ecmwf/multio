@@ -16,13 +16,13 @@
 #include "eckit/exception/Exceptions.h"
 #include "eckit/types/DateTime.h"
 
-#include "metkit/mappings/statistics/StatisticsMappings.h"
+#include "eccodes/mappings/statistics/StatisticsMappings.h"
 
 namespace multio::action::encode_mtg2::fake_double_loop {
 
 namespace detail {
 
-using metkit::mappings::TypeOfStatisticalProcessing;
+using eccodes::mappings::TypeOfStatisticalProcessing;
 
 
 bool isValidStattypeOperation(TypeOfStatisticalProcessing operation) {
@@ -70,7 +70,7 @@ std::string stattypeOperationCode(TypeOfStatisticalProcessing operation) {
 
 bool isAccumulation(const dm::FullMarsRecord& marsRec) {
     const std::optional<TypeOfStatisticalProcessing> operation
-        = metkit::mappings::typeOfStatisticalProcessing(marsRec.param.get().id());
+        = eccodes::mappings::typeOfStatisticalProcessing(marsRec.param.get().id());
 
     return operation && *operation == TypeOfStatisticalProcessing::Accumulation;
 }
@@ -118,7 +118,7 @@ bool isSeasonal(const dm::FullMarsRecord& marsRec) {
 std::optional<std::string> operationCodeFromParam(std::int64_t param) {
 
     // This is the full
-    const std::optional<TypeOfStatisticalProcessing> operation = metkit::mappings::typeOfStatisticalProcessing(param);
+    const std::optional<TypeOfStatisticalProcessing> operation = eccodes::mappings::typeOfStatisticalProcessing(param);
 
     if (operation && isValidStattypeOperation(*operation)) {
         return stattypeOperationCode(*operation);

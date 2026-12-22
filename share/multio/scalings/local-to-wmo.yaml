@@ -101,8 +101,9 @@
   param-out: 3099
   scaling:   1000
 
+# Climatological albedo has its own param (260701 alc, ECC-2392); 260509 is forecast albedo (243) only
 - param-in:  174
-  param-out: 260509
+  param-out: 260701
   scaling:   100
 
 - param-in:  206

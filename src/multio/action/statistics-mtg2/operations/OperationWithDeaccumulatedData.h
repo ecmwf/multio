@@ -191,7 +191,7 @@ private:
         }
 
         // TODO(knobel): Do this check only once when the TemporalStatistics object is created
-        if (!metkit::mappings::isStatistical(cfg.param())) {
+        if (!eccodes::mappings::isStatistical(cfg.param())) {
             throw eckit::SeriousBug{"Metadata has timespan, but param is not known to be statistical! : param="
                                         + std::to_string(cfg.param()),
                                     Here()};

@@ -14,21 +14,21 @@
 #include <optional>
 #include <string>
 
-#include "metkit/mappings/statistics/StatisticsMappings.h"
+#include "eccodes/mappings/statistics/StatisticsMappings.h"
 
 #include "multio/message/Metadata.h"
 
 
 namespace multio::action::statistics_mtg2 {
 
-using metkit::mappings::TypeOfStatisticalProcessing;
+using eccodes::mappings::TypeOfStatisticalProcessing;
 
 // The typeOfStatisticalProcessing (GRIB2 code table 4.10) of an operation, or nullopt if the operation has none in
-// metkit::mappings::TypeOfStatisticalProcessing (e.g. difference, inverse-difference, instant).
+// eccodes::mappings::TypeOfStatisticalProcessing (e.g. difference, inverse-difference, instant).
 std::optional<TypeOfStatisticalProcessing> operationTypeOfStatisticalProcessing(const std::string& opname);
 
 // The typeOfStatisticalProcessing of a param, from the metkit statistics mappings, or nullopt if the param is not
-// known to be statistical with a type in metkit::mappings::TypeOfStatisticalProcessing.
+// known to be statistical with a type in eccodes::mappings::TypeOfStatisticalProcessing.
 std::optional<TypeOfStatisticalProcessing> paramTypeOfStatisticalProcessing(std::int64_t param);
 
 // Whether param is statistical with the typeOfStatisticalProcessing of the operation. Throws if the operation has no

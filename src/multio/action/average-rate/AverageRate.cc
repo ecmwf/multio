@@ -14,7 +14,7 @@
 #include <optional>
 #include <sstream>
 
-#include "metkit/mappings/statistics/StatisticsMappings.h"
+#include "eccodes/mappings/statistics/StatisticsMappings.h"
 
 #include "multio/datamod/ContainerInterop.h"
 
@@ -23,14 +23,13 @@ namespace multio::action::average_rate {
 namespace dm = multio::datamod;
 
 namespace {
-namespace mm = metkit::mappings;
 
 // The time-mean variant of an accumulated param, or nullopt if param is not accumulated or has no time-mean variant
 std::optional<std::int64_t> averageRateParam(std::int64_t param) {
-    if (mm::typeOfStatisticalProcessing(param) != mm::TypeOfStatisticalProcessing::Accumulation) {
+    if (eccodes::mappings::typeOfStatisticalProcessing(param) != eccodes::mappings::TypeOfStatisticalProcessing::Accumulation) {
         return std::nullopt;
     }
-    return mm::paramVariant(param, mm::TypeOfStatisticalProcessing::Average);
+    return eccodes::mappings::paramVariant(param, eccodes::mappings::TypeOfStatisticalProcessing::Average);
 }
 }  // namespace
 
